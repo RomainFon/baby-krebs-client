@@ -4,6 +4,7 @@ defineProps<{
   name:
     | 'home'
     | 'trophy'
+    | 'ladder'
     | 'users'
     | 'settings'
     | 'login'
@@ -31,6 +32,9 @@ defineProps<{
       <path
         d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"
       />
+    </template>
+    <template v-else-if="name === 'ladder'">
+      <path d="M4 20h16M6 20v-6h4v6M10 20V8h4v12M14 20v-9h4v9" />
     </template>
     <template v-else-if="name === 'users'">
       <circle cx="9" cy="8.5" r="3.5" />

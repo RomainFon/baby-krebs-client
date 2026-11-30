@@ -17,7 +17,7 @@ const html = computed(() => renderRules(props.tournament.rules))
     <div v-if="!html" class="card p-8 text-center">
       <p class="font-semibold">Pas encore de règlement pour ce tournoi.</p>
       <RouterLink
-        v-if="auth.user"
+        v-if="auth.isAdmin"
         :to="{
           name: 'admin-tournament',
           params: { tournamentId: tournament.id },

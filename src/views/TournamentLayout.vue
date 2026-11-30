@@ -69,7 +69,7 @@ const subTabs = computed(() => [
               {{ STATUS_LABELS[tournament.status] }}
             </span>
             <RouterLink
-              v-if="auth.user"
+              v-if="auth.isAdmin"
               :to="{ name: 'admin-tournament', params: { tournamentId: tournament.id } }"
               class="rounded-full bg-surface-alt px-3 py-1 text-xs font-medium text-muted hover:text-text"
             >

@@ -2,6 +2,10 @@ export interface User {
   id: number
   name: string
   email: string
+  // Admin : gère tournois, joueurs, saisons et comptes. Sinon simple joueur.
+  is_admin: boolean
+  // Joueur rattaché au compte (null tant qu'il n'a pas choisi « Je suis… »).
+  player: PlayerRef | null
 }
 
 export type TournamentStatus = 'draft' | 'groups' | 'bracket' | 'finished'
@@ -200,4 +204,76 @@ export interface GlobalStats {
   most_titles: PlayerWithStats | null
   fanny_victim: PlayerWithStats | null
   min_games_for_ranking: number
+}
+
+// ---- Ligues (saisons, matchs 2 contre 2 à coéquipiers libres, Elo)
+
+export type SeasonStatus = 'upcoming' | 'current' | 'finished'
+export type LeagueGameStatus = 'pending' | 'confirmed' | 'disputed'
+
+export interface Season {
+  id: number
+  name: string
+  starts_on: string
+  ends_on: string
+  target_score: number
+  status: SeasonStatus
+  games_count: number
+}
+
+export interface PostRating {
+  elo: number
+  games: number
+  wins: number
+}
+
+export interface RankingRow {
+  player: PlayerRef
+  elo: number
+  games: number
+  wins: number
+  losses: number
+  goals_for: number
+  goals_against: number
+  last_delta: number | null
+  attacker: PostRating
+  keeper: PostRating
+  // Au moins `rules.min_games` matchs (sinon « en placement »).
+  ranked: boolean
+}
+
+export interface LeagueGame {
+  id: number
+  played_on: string
+  a_keeper_id: number
+  a_attacker_id: number
+  b_keeper_id: number
+  b_attacker_id: number
+  score_a: number
+  score_b: number
+  status: LeagueGameStatus
+  // Compte pour l'Elo : confirmé, ou validé faute de réponse au bout de 48 h.
+  counted: boolean
+  auto_confirm_at: string
+  // Côté de celui qui a saisi : l'autre côté confirme (null : admin hors match).
+  created_side: Slot | null
+  created_by_name: string | null
+  // Gain Elo de chaque joueur ({player_id: delta}), null s'il ne compte pas.
+  deltas: Record<string, number> | null
+}
+
+export interface LeagueRules {
+  start: number
+  k: number
+  provisional_k: number
+  provisional_games: number
+  min_games: number
+  auto_confirm_hours: number
+}
+
+export interface SeasonDetail extends Season {
+  ranking: RankingRow[]
+  players: PlayerRef[]
+  games: LeagueGame[]
+  rules: LeagueRules
 }
