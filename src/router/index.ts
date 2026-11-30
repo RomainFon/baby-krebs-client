@@ -43,6 +43,11 @@ const router = createRouter({
           component: () => import('@/views/TeamsView.vue'),
         },
         {
+          path: 'stats',
+          name: 'tournament-stats',
+          component: () => import('@/views/TournamentStatsView.vue'),
+        },
+        {
           path: 'reglement',
           name: 'rules',
           component: () => import('@/views/RulesView.vue'),
