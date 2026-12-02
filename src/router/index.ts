@@ -7,7 +7,7 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     // Admin seulement (un compte connecté peut être un simple joueur).
     requiresAdmin?: boolean
-    // Compte rattaché à un joueur (sinon passage par « Je suis… »).
+    // Compte rattaché à un joueur (sinon retour à la ligue).
     requiresPlayer?: boolean
     showNav?: boolean
   }
@@ -76,12 +76,6 @@ const router = createRouter({
       meta: { requiresAuth: true, requiresPlayer: true },
     },
     {
-      path: '/bienvenue',
-      name: 'claim-player',
-      component: () => import('@/views/ClaimPlayerView.vue'),
-      meta: { requiresAuth: true, requiresAdmin: true },
-    },
-    {
       path: '/joueurs',
       name: 'players',
       component: () => import('@/views/PlayersView.vue'),
@@ -117,12 +111,8 @@ const router = createRouter({
       component: () => import('@/views/admin/AdminLeagueView.vue'),
       meta: { requiresAuth: true, requiresAdmin: true },
     },
-    {
-      path: '/admin/comptes',
-      name: 'admin-accounts',
-      component: () => import('@/views/admin/AdminAccountsView.vue'),
-      meta: { requiresAuth: true, requiresAdmin: true },
-    },
+    // Ancien écran Comptes, fusionné dans Joueurs (2026-12-03).
+    { path: '/admin/comptes', redirect: { name: 'admin-players' } },
     {
       path: '/login',
       name: 'login',
@@ -148,8 +138,9 @@ router.beforeEach((to) => {
     return { name: 'league' }
   }
   // Un admin peut saisir pour les autres sans être lui-même joueur.
+  // Compte sans joueur (rattaché par l'admin) : pas de saisie.
   if (to.meta.requiresPlayer && !auth.user?.player && !auth.isAdmin) {
-    return { name: 'claim-player', query: { suite: to.fullPath } }
+    return { name: 'league' }
   }
 })
 

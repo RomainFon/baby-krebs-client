@@ -14,7 +14,8 @@ const isSubmitting = ref(false)
 
 // Retours d'échec du callback SSO Microsoft (MicrosoftAuthController côté API).
 const SSO_ERRORS: Record<string, string> = {
-  unauthorized: "Ce compte Microsoft n'est pas autorisé : utilise ton compte de l'entreprise.",
+  unauthorized:
+    "Ce compte n'a pas encore accès au site : demande à un admin de te créer un compte avec ton adresse de l'entreprise.",
   microsoft: 'La connexion avec Microsoft a échoué. Réessaie.',
 }
 

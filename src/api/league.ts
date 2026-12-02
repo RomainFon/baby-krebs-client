@@ -76,21 +76,26 @@ export function updateLeagueGame(
 
 // ---- Comptes
 
-export async function fetchAvailablePlayers(): Promise<PlayerRef[]> {
-  const { data } = await http.get<{ data: PlayerRef[] }>('/api/user/available-players')
-  return data.data
-}
-
-export async function claimPlayer(
-  payload: { player_id: number } | { name: string },
-): Promise<User> {
-  const { data } = await http.post<{ data: User }>('/api/user/player', payload)
-  return data.data
-}
-
 export async function fetchUsers(): Promise<User[]> {
   const { data } = await http.get<{ data: User[] }>('/api/users')
   return data.data
+}
+
+export interface UserPayload {
+  email: string
+  is_admin?: boolean
+  // Joueur existant, ou nom d'un nouveau joueur créé avec le compte.
+  player_id?: number | null
+  player_name?: string | null
+}
+
+export async function createUser(payload: UserPayload): Promise<User> {
+  const { data } = await http.post<{ data: User }>('/api/users', payload)
+  return data.data
+}
+
+export async function deleteUser(id: number): Promise<void> {
+  await http.delete(`/api/users/${id}`)
 }
 
 export async function updateUser(

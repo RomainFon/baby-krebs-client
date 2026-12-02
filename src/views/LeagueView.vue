@@ -201,10 +201,9 @@ function chooseSeason(id: number) {
           v-else-if="auth.user && !auth.user.player && !auth.isAdmin"
           class="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-primary p-5 text-primary-text"
         >
-          <p class="font-semibold">Dernière étape : dis-nous quel joueur tu es.</p>
-          <RouterLink :to="{ name: 'claim-player' }" class="btn bg-ink text-paper"
-            >Je suis…</RouterLink
-          >
+          <p class="font-semibold">
+            Ton compte n'est rattaché à aucun joueur : demande à un admin de le faire.
+          </p>
         </div>
 
         <p v-if="actionError" class="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">
