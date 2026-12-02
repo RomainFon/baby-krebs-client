@@ -43,6 +43,11 @@ export interface LeagueGamePayload {
   b_attacker_id: number
   score_a: number
   score_b: number
+  // Buteurs, facultatifs par côté (gardien + attaquant = points du côté).
+  a_keeper_goals?: number | null
+  a_attacker_goals?: number | null
+  b_keeper_goals?: number | null
+  b_attacker_goals?: number | null
 }
 
 export function createLeagueGame(seasonId: number, payload: LeagueGamePayload): Detail {

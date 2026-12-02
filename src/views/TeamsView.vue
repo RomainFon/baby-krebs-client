@@ -34,7 +34,7 @@ const teams = computed(() =>
           <div class="flex min-w-0 items-center gap-3">
             <TeamBadge :team="team" size="md" />
             <div class="min-w-0">
-              <h2 class="display truncate text-3xl">{{ team.name }}</h2>
+              <h2 class="display truncate pt-[0.15em] text-3xl">{{ team.name }}</h2>
               <p class="truncate text-sm text-muted">
                 {{ team.players.map((p) => p.name).join(' & ') }}
               </p>

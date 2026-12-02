@@ -42,7 +42,7 @@ defineProps<{
         {{ label }}
       </span>
     </div>
-    <span class="display truncate text-4xl">{{ value }}</span>
+    <span class="display truncate pt-[0.15em] text-4xl">{{ value }}</span>
     <span
       v-if="detail"
       class="text-sm"

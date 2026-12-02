@@ -33,8 +33,8 @@ function delta(id: number): string | null {
 function lines(slot: Slot) {
   const s = sides.value[slot]
   return [
-    { id: s.keeper, icon: '🧤' },
-    { id: s.attacker, icon: '⚡' },
+    { id: s.keeper, icon: '🧤', goals: props.game[`${slot}_keeper_goals`] },
+    { id: s.attacker, icon: '⚡', goals: props.game[`${slot}_attacker_goals`] },
   ]
 }
 </script>
@@ -71,6 +71,13 @@ function lines(slot: Slot) {
           >
             {{ playerName(season, line.id) }}
           </RouterLink>
+          <span
+            v-if="line.goals"
+            class="text-xs font-normal text-muted tabular-nums"
+            :title="`${line.goals} but${line.goals > 1 ? 's' : ''}`"
+          >
+            ⚽{{ line.goals }}
+          </span>
           <span
             v-if="delta(line.id)"
             class="text-xs font-normal tabular-nums"

@@ -9,7 +9,7 @@ import {
   updateLeagueGame,
   updateSeason,
 } from '@/api/league'
-import type { SeasonPayload } from '@/api/league'
+import type { LeagueGamePayload, SeasonPayload } from '@/api/league'
 import { useLeagueStore } from '@/stores/league'
 import { extractErrorMessage } from '@/lib/apiError'
 import { plural } from '@/lib/format'
@@ -111,16 +111,18 @@ const games = computed(() => {
 async function setStatus(game: LeagueGame, status: LeagueGameStatus) {
   error.value = null
   try {
-    const { played_on, a_keeper_id, a_attacker_id, b_keeper_id, b_attacker_id, score_a, score_b } =
-      game
-    const payload = {
-      played_on,
-      a_keeper_id,
-      a_attacker_id,
-      b_keeper_id,
-      b_attacker_id,
-      score_a,
-      score_b,
+    const payload: LeagueGamePayload = {
+      played_on: game.played_on,
+      a_keeper_id: game.a_keeper_id,
+      a_attacker_id: game.a_attacker_id,
+      b_keeper_id: game.b_keeper_id,
+      b_attacker_id: game.b_attacker_id,
+      score_a: game.score_a,
+      score_b: game.score_b,
+      a_keeper_goals: game.a_keeper_goals,
+      a_attacker_goals: game.a_attacker_goals,
+      b_keeper_goals: game.b_keeper_goals,
+      b_attacker_goals: game.b_attacker_goals,
     }
     apply(await updateLeagueGame(game.id, { ...payload, status }))
   } catch (e) {

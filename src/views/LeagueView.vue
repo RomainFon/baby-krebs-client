@@ -9,8 +9,14 @@ import { percent, plural, signed } from '@/lib/format'
 import { formatDate } from '@/lib/tournament'
 import { SEASON_STATUS_LABELS, canAnswer, rankingFor, sideOf } from '@/lib/league'
 import type { RankingKind } from '@/lib/league'
+import { leagueStats } from '@/lib/leagueStats'
 import type { LeagueGame } from '@/types'
 import LeagueGameRow from '@/components/LeagueGameRow.vue'
+import LeagueDuoTable from '@/components/LeagueDuoTable.vue'
+import LeagueHelp from '@/components/LeagueHelp.vue'
+import LeaguePodium from '@/components/LeaguePodium.vue'
+import LeagueScorersTable from '@/components/LeagueScorersTable.vue'
+import LeagueStats from '@/components/LeagueStats.vue'
 import PageTitle from '@/components/ui/PageTitle.vue'
 
 const auth = useAuthStore()
@@ -44,17 +50,31 @@ watch(
 const season = computed(() => (league.current?.id === seasonId.value ? league.current : null))
 const me = computed(() => auth.user?.player?.id)
 
-const KINDS: { key: RankingKind; label: string }[] = [
-  { key: 'overall', label: 'Général' },
-  { key: 'attacker', label: 'Attaquants' },
-  { key: 'keeper', label: 'Défenseurs' },
+// Vues du classement : les 3 classements Elo (principaux, mis en avant),
+// puis deux classements secondaires (duos, buteurs).
+type RankingView = RankingKind | 'duos' | 'buteurs'
+const KINDS: { key: RankingView; label: string; icon: string; title: string }[] = [
+  { key: 'overall', label: 'Général', icon: '🏆', title: 'Classement Elo' },
+  { key: 'attacker', label: 'Attaquants', icon: '⚡', title: 'Classement Elo · attaquants' },
+  { key: 'keeper', label: 'Défenseurs', icon: '🧤', title: 'Classement Elo · défenseurs' },
+  { key: 'duos', label: 'Duos', icon: '🤝', title: 'Classement des duos' },
+  { key: 'buteurs', label: 'Buteurs', icon: '⚽', title: 'Classement des buteurs' },
 ]
-const kind = ref<RankingKind>('overall')
+const MAIN_KINDS = KINDS.slice(0, 3)
+const OTHER_KINDS = KINDS.slice(3)
+const kind = ref<RankingView>('overall')
+const isElo = (k: RankingView): k is RankingKind => k !== 'duos' && k !== 'buteurs'
 
-const rows = computed(() => (season.value ? rankingFor(season.value, kind.value) : []))
+const rows = computed(() =>
+  season.value && isElo(kind.value) ? rankingFor(season.value, kind.value) : [],
+)
+const duos = computed(() => (season.value ? leagueStats(season.value).duos : []))
 const minGames = computed(() => season.value?.rules.min_games ?? 5)
 const ranked = computed(() => rows.value.filter((r) => r.count >= minGames.value))
 const placing = computed(() => rows.value.filter((r) => r.count < minGames.value))
+// Podium dès 3 joueurs classés ; le tableau reprend au 4e.
+const podiumSize = computed(() => (ranked.value.length >= 3 ? 3 : 0))
+const tableRows = computed(() => ranked.value.slice(podiumSize.value))
 
 // Matchs qui attendent ma réponse, et ceux que j'ai saisis en attente.
 const toAnswer = computed(() => season.value?.games.filter((g) => canAnswer(g, me.value)) ?? [])
@@ -68,7 +88,26 @@ const myPending = computed(
         sideOf(g, me.value) !== null,
     ) ?? [],
 )
-const recent = computed(() => season.value?.games.slice(0, 30) ?? [])
+// Onglets (?onglet=), comme l'admin d'un tournoi.
+const TABS = [
+  { key: 'classement', label: 'Classement' },
+  { key: 'matchs', label: 'Matchs' },
+  { key: 'stats', label: 'Stats' },
+  { key: 'aide', label: '?', title: 'Comment marche la ligue' },
+] as const
+type TabKey = (typeof TABS)[number]['key']
+const tab = computed<TabKey>(() =>
+  TABS.some((t) => t.key === route.query.onglet) ? (route.query.onglet as TabKey) : 'classement',
+)
+function setTab(key: TabKey) {
+  router.replace({ query: { ...route.query, onglet: key === 'classement' ? undefined : key } })
+}
+
+// Onglet Matchs : toute la saison, par paquets de 10.
+const PAGE = 10
+const shownGames = ref(PAGE)
+watch(seasonId, () => (shownGames.value = PAGE))
+const games = computed(() => season.value?.games.slice(0, shownGames.value) ?? [])
 
 const canEnter = computed(
   () => season.value?.status === 'current' && (auth.user?.player || auth.isAdmin),
@@ -210,167 +249,225 @@ function chooseSeason(id: number) {
           </div>
         </section>
 
-        <!-- Mes saisies en attente -->
-        <section v-if="myPending.length" class="flex flex-col gap-3">
-          <h2 class="section-title">En attente de l'adversaire</h2>
-          <div class="card flex flex-col divide-y divide-line">
-            <LeagueGameRow
-              v-for="g in myPending"
-              :key="g.id"
-              :season="season"
-              :game="g"
-              :highlight="me"
+        <!-- Onglets -->
+        <nav class="flex gap-1.5 overflow-x-auto rounded-full bg-surface p-1.5 sm:w-fit">
+          <button
+            v-for="t in TABS"
+            :key="t.key"
+            type="button"
+            class="pill flex-1 sm:flex-none sm:px-6"
+            :class="tab === t.key && 'pill-active'"
+            :title="'title' in t ? t.title : undefined"
+            :aria-label="'title' in t ? t.title : undefined"
+            @click="setTab(t.key)"
+          >
+            {{ t.label }}
+            <span
+              v-if="t.key === 'matchs' && myPending.length"
+              class="rounded-full bg-ink/20 px-1.5 text-xs tabular-nums"
+              :title="`${myPending.length} en attente de l'adversaire`"
             >
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-xs text-muted">
-                  Compte automatiquement dans {{ hoursLeft(g) }} sans réponse.
-                </p>
-                <button
-                  type="button"
-                  class="btn-ghost py-1 text-xs"
-                  :disabled="busyId === g.id"
-                  @click="act(g, 'delete')"
-                >
-                  Supprimer
-                </button>
-              </div>
-            </LeagueGameRow>
-          </div>
-        </section>
+              {{ myPending.length }}
+            </span>
+          </button>
+        </nav>
 
         <!-- Classement -->
-        <section class="flex flex-col gap-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="section-title">Classement Elo</h2>
-            <div class="flex gap-2">
+        <section v-if="tab === 'classement'" class="flex flex-col gap-4">
+          <!-- Sélecteur de classement : onglets texte (≠ pilules de la navigation
+               au-dessus) pour les 3 classements Elo, pastilles pour les autres. -->
+          <div
+            class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-line"
+          >
+            <div class="flex gap-5 sm:gap-8" role="group" aria-label="Classements Elo">
               <button
-                v-for="k in KINDS"
+                v-for="k in MAIN_KINDS"
                 :key="k.key"
                 type="button"
-                class="pill"
-                :class="kind === k.key && 'pill-active'"
+                class="relative cursor-pointer pt-[0.15em] pb-3 font-display text-xl tracking-wide uppercase transition-colors sm:text-3xl"
+                :class="kind === k.key ? 'text-text' : 'text-muted hover:text-text'"
+                :title="k.title"
+                :aria-pressed="kind === k.key"
                 @click="kind = k.key"
               >
                 {{ k.label }}
+                <span
+                  v-if="kind === k.key"
+                  class="absolute inset-x-0 -bottom-px h-1 rounded-full bg-primary"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+            <div class="flex items-center gap-2 pb-3 text-sm text-muted">
+              <span>Aussi :</span>
+              <button
+                v-for="k in OTHER_KINDS"
+                :key="k.key"
+                type="button"
+                class="cursor-pointer rounded-full border px-3 py-1 transition-colors"
+                :class="
+                  kind === k.key
+                    ? 'border-primary text-primary'
+                    : 'border-line hover:border-muted hover:text-text'
+                "
+                :title="k.title"
+                :aria-pressed="kind === k.key"
+                @click="kind = k.key"
+              >
+                <span aria-hidden="true">{{ k.icon }}</span> {{ k.label }}
               </button>
             </div>
           </div>
 
-          <p v-if="rows.length === 0" class="card p-6 text-center text-sm text-muted">
-            Aucun match validé pour l'instant : le classement démarre au premier match confirmé.
-          </p>
-
-          <div v-if="ranked.length" class="card -mx-4 overflow-x-auto sm:mx-0">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b border-line text-xs text-muted">
-                  <th class="px-4 py-2.5 text-left">Joueur</th>
-                  <th class="px-2 py-2.5 text-right">Elo</th>
-                  <th class="px-2 py-2.5 text-right" title="Matchs joués">J</th>
-                  <th class="px-2 py-2.5 text-right" title="Pourcentage de victoires">% V</th>
-                  <th
-                    v-if="kind === 'overall'"
-                    class="px-2 py-2.5 pr-4 text-right"
-                    title="Dernier gain"
-                  >
-                    Dern.
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="(r, i) in ranked"
-                  :key="r.player.id"
-                  class="border-b border-line last:border-0 hover:bg-surface-alt"
-                  :class="r.player.id === me && 'bg-primary/10'"
-                >
-                  <td class="px-4 py-2.5">
-                    <RouterLink
-                      :to="{ name: 'player', params: { playerId: r.player.id } }"
-                      class="flex items-center gap-2 font-medium"
-                    >
-                      <span class="w-5 text-xs text-muted tabular-nums">{{ i + 1 }}</span>
-                      <span class="hover:underline">{{ r.player.name }}</span>
-                      <span v-if="i === 0" aria-hidden="true">👑</span>
-                    </RouterLink>
-                  </td>
-                  <td class="px-2 text-right font-semibold tabular-nums">{{ r.value }}</td>
-                  <td class="px-2 text-right tabular-nums text-muted">{{ r.count }}</td>
-                  <td class="px-2 text-right tabular-nums text-muted">
-                    {{ percent(r.winsAt / r.count) }}
-                  </td>
-                  <td
-                    v-if="kind === 'overall'"
-                    class="px-2 pr-4 text-right tabular-nums"
-                    :class="(r.last_delta ?? 0) >= 0 ? 'text-primary' : 'text-danger'"
-                  >
-                    {{ r.last_delta === null ? '' : signed(r.last_delta) }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div v-if="placing.length" class="flex flex-col gap-2">
-            <p class="text-sm text-muted">
-              En placement (moins de {{ plural(minGames, 'match', 'matchs')
-              }}{{ kind === 'overall' ? '' : ' à ce poste' }})
+          <LeagueDuoTable v-if="kind === 'duos'" :duos="duos" :me="me" />
+          <LeagueScorersTable v-else-if="kind === 'buteurs'" :season="season" :me="me" />
+          <template v-else>
+            <p v-if="rows.length === 0" class="card p-6 text-center text-sm text-muted">
+              Aucun match validé pour l'instant : le classement démarre au premier match confirmé.
             </p>
-            <div class="flex flex-wrap gap-2">
-              <RouterLink
-                v-for="r in placing"
-                :key="r.player.id"
-                :to="{ name: 'player', params: { playerId: r.player.id } }"
-                class="rounded-full bg-surface-alt px-3 py-1 text-sm hover:text-primary"
-              >
-                {{ r.player.name }}
-                <span class="text-muted tabular-nums"
-                  >{{ r.value }} · {{ r.count }}/{{ minGames }}</span
-                >
-              </RouterLink>
-            </div>
-          </div>
-        </section>
 
-        <!-- Derniers matchs -->
-        <section v-if="recent.length" class="flex flex-col gap-4">
-          <h2 class="section-title">Derniers matchs</h2>
-          <div class="card flex flex-col divide-y divide-line">
-            <LeagueGameRow
-              v-for="g in recent"
-              :key="g.id"
-              :season="season"
-              :game="g"
-              :highlight="me"
+            <LeaguePodium
+              v-if="podiumSize"
+              :rows="ranked.slice(0, podiumSize)"
+              :me="me"
+              :show-delta="kind === 'overall'"
             />
-          </div>
+
+            <div v-if="tableRows.length" class="card -mx-4 overflow-x-auto sm:mx-0">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="border-b border-line text-xs text-muted">
+                    <th class="px-4 py-2.5 text-left">Joueur</th>
+                    <th class="px-2 py-2.5 text-right">Elo</th>
+                    <th class="px-2 py-2.5 text-right" title="Matchs joués">J</th>
+                    <th class="px-2 py-2.5 text-right" title="Pourcentage de victoires">% V</th>
+                    <th
+                      v-if="kind === 'overall'"
+                      class="px-2 py-2.5 pr-4 text-right"
+                      title="Dernier gain"
+                    >
+                      Dern.
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="(r, i) in tableRows"
+                    :key="r.player.id"
+                    class="border-b border-line last:border-0 hover:bg-surface-alt"
+                    :class="r.player.id === me && 'bg-primary/10'"
+                  >
+                    <td class="px-4 py-2.5">
+                      <RouterLink
+                        :to="{ name: 'player', params: { playerId: r.player.id } }"
+                        class="flex items-center gap-2 font-medium"
+                      >
+                        <span class="w-5 text-xs text-muted tabular-nums">{{
+                          i + podiumSize + 1
+                        }}</span>
+                        <span class="hover:underline">{{ r.player.name }}</span>
+                        <span v-if="i + podiumSize === 0" aria-hidden="true">👑</span>
+                      </RouterLink>
+                    </td>
+                    <td class="px-2 text-right font-semibold tabular-nums">{{ r.value }}</td>
+                    <td class="px-2 text-right tabular-nums text-muted">{{ r.count }}</td>
+                    <td class="px-2 text-right tabular-nums text-muted">
+                      {{ percent(r.winsAt / r.count) }}
+                    </td>
+                    <td
+                      v-if="kind === 'overall'"
+                      class="px-2 pr-4 text-right tabular-nums"
+                      :class="(r.last_delta ?? 0) >= 0 ? 'text-primary' : 'text-danger'"
+                    >
+                      {{ r.last_delta === null ? '' : signed(r.last_delta) }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div v-if="placing.length" class="flex flex-col gap-2">
+              <p class="text-sm text-muted">
+                En placement (moins de {{ plural(minGames, 'match', 'matchs')
+                }}{{ kind === 'overall' ? '' : ' à ce poste' }})
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <RouterLink
+                  v-for="r in placing"
+                  :key="r.player.id"
+                  :to="{ name: 'player', params: { playerId: r.player.id } }"
+                  class="rounded-full bg-surface-alt px-3 py-1 text-sm hover:text-primary"
+                >
+                  {{ r.player.name }}
+                  <span class="text-muted tabular-nums"
+                    >{{ r.value }} · {{ r.count }}/{{ minGames }}</span
+                  >
+                </RouterLink>
+              </div>
+            </div>
+          </template>
         </section>
 
-        <details class="text-sm text-muted">
-          <summary class="cursor-pointer hover:text-text">Comment marche l'Elo ?</summary>
-          <ul class="mt-2 list-disc space-y-1 pl-5">
-            <li>Tout le monde démarre la saison à {{ season.rules.start }}.</li>
-            <li>
-              La force d'une équipe est la moyenne de ses deux joueurs : battre plus fort que soi
-              rapporte plus, perdre contre plus faible coûte plus.
-            </li>
-            <li>
-              L'écart compte : une victoire d'un but vaut ×1, une fanny ×2 (K =
-              {{ season.rules.k }}, {{ season.rules.provisional_k }} pendant les
-              {{ season.rules.provisional_games }} premiers matchs).
-            </li>
-            <li>
-              Un match saisi compte une fois confirmé par un adversaire, ou automatiquement au bout
-              de
-              {{ season.rules.auto_confirm_hours }} h sans contestation.
-            </li>
-            <li>
-              Classement à partir de {{ plural(season.rules.min_games, 'match', 'matchs') }} ; les
-              tournois ne comptent pas.
-            </li>
-            <li>Attaquants / Défenseurs : même calcul, avec un Elo séparé pour chaque poste.</li>
-          </ul>
-        </details>
+        <!-- Aide -->
+        <LeagueHelp v-if="tab === 'aide'" :season="season" />
+
+        <!-- Stats -->
+        <LeagueStats v-if="tab === 'stats'" :season="season" :me="me" />
+
+        <!-- Matchs -->
+        <template v-if="tab === 'matchs'">
+          <!-- Mes saisies en attente -->
+          <section v-if="myPending.length" class="flex flex-col gap-3">
+            <h2 class="section-title">En attente de l'adversaire</h2>
+            <div class="card flex flex-col divide-y divide-line">
+              <LeagueGameRow
+                v-for="g in myPending"
+                :key="g.id"
+                :season="season"
+                :game="g"
+                :highlight="me"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="text-xs text-muted">
+                    Compte automatiquement dans {{ hoursLeft(g) }} sans réponse.
+                  </p>
+                  <button
+                    type="button"
+                    class="btn-ghost py-1 text-xs"
+                    :disabled="busyId === g.id"
+                    @click="act(g, 'delete')"
+                  >
+                    Supprimer
+                  </button>
+                </div>
+              </LeagueGameRow>
+            </div>
+          </section>
+
+          <section class="flex flex-col gap-4">
+            <h2 class="section-title">Tous les matchs</h2>
+            <p v-if="!season.games.length" class="card p-6 text-center text-sm text-muted">
+              Aucun match dans cette saison pour l'instant.
+            </p>
+            <div v-else class="card flex flex-col divide-y divide-line">
+              <LeagueGameRow
+                v-for="g in games"
+                :key="g.id"
+                :season="season"
+                :game="g"
+                :highlight="me"
+              />
+            </div>
+            <button
+              v-if="season.games.length > shownGames"
+              type="button"
+              class="btn-ghost self-center"
+              @click="shownGames += PAGE"
+            >
+              Voir plus ({{ season.games.length - shownGames }} restants)
+            </button>
+          </section>
+        </template>
       </template>
     </template>
   </main>

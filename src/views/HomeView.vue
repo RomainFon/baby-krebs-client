@@ -10,6 +10,7 @@ import TournamentCard from '@/components/TournamentCard.vue'
 import MatchupCard from '@/components/MatchupCard.vue'
 import GameModal from '@/components/GameModal.vue'
 import BrandName from '@/components/ui/BrandName.vue'
+import LeagueHomeBlock from '@/components/LeagueHomeBlock.vue'
 
 const store = useTournamentStore()
 const stats = ref<GlobalStats | null>(null)
@@ -108,6 +109,13 @@ const funTiles = computed(() => {
         detail: `${perKeeperGame(s.best_keeper)} buts encaissés par match dans les cages`,
         to: playerLink(s.best_keeper),
       },
+    s.most_games && {
+      emoji: '🏃',
+      label: 'L’acharné',
+      value: s.most_games.name,
+      detail: plural(s.most_games.stats.played, 'match joué', 'matchs joués'),
+      to: playerLink(s.most_games),
+    },
     s.most_titles && {
       emoji: '🏆',
       label: 'Collectionneur de titres',
@@ -137,9 +145,10 @@ const funTiles = computed(() => {
     <p v-if="isLoading" class="text-sm text-muted">Chargement…</p>
 
     <template v-else>
-      <section class="flex flex-col gap-4">
+      <!-- Tournoi en cours seulement s'il y en a un ; sinon la ligue passe devant. -->
+      <section v-if="live.length" class="flex flex-col gap-4">
         <h2 class="section-title">Tournoi en cours</h2>
-        <div v-if="live.length" class="grid gap-4 lg:grid-cols-2">
+        <div class="grid gap-4 lg:grid-cols-2">
           <TournamentCard v-for="t in live" :key="t.id" :tournament="t" featured />
           <div v-if="liveDetail && nextGame" class="flex flex-col gap-2">
             <p class="px-1 text-sm text-muted">Prochain match</p>
@@ -150,20 +159,18 @@ const funTiles = computed(() => {
             />
           </div>
         </div>
-        <div
-          v-else
-          class="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-surface p-6"
-        >
-          <p class="text-muted">Pas de tournoi en cours pour le moment.</p>
-          <RouterLink :to="{ name: 'tournaments' }" class="btn-primary"
-            >Voir tous les tournois</RouterLink
-          >
-        </div>
       </section>
+
+      <LeagueHomeBlock />
 
       <section v-if="funTiles.length" class="flex flex-col gap-4">
         <div class="flex items-baseline justify-between gap-3">
-          <h2 class="section-title">Le coin des stats</h2>
+          <h2 class="section-title">
+            Le coin des stats
+            <span class="ml-1 font-sans text-sm font-normal tracking-normal text-muted normal-case"
+              >tournois + ligue</span
+            >
+          </h2>
           <RouterLink :to="{ name: 'players' }" class="text-sm text-muted hover:text-text">
             Tous les joueurs →
           </RouterLink>

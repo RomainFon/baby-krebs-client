@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { createLeagueGame } from '@/api/league'
 import { fetchPlayers } from '@/api/tournaments'
@@ -35,6 +35,14 @@ const picks = ref<Record<`${Slot}_${'keeper' | 'attacker'}`, number | null>>({
 })
 const scoreA = ref<number | ''>('')
 const scoreB = ref<number | ''>('')
+// Buteurs, facultatifs par côté : null = pas saisi. Gardien + attaquant
+// = points du côté, donc régler l'un règle l'autre.
+const goals = ref<Record<`${Slot}_${'keeper' | 'attacker'}_goals`, number | null>>({
+  a_keeper_goals: null,
+  a_attacker_goals: null,
+  b_keeper_goals: null,
+  b_attacker_goals: null,
+})
 
 onMounted(async () => {
   try {
@@ -77,6 +85,33 @@ function setScore(slot: Slot, value: number) {
   if (slot === 'a') scoreA.value = value
   else scoreB.value = value
 }
+
+function points(slot: Slot): number | null {
+  const v = slot === 'a' ? scoreA.value : scoreB.value
+  return v === '' ? null : v
+}
+
+function setGoals(slot: Slot, post: 'keeper' | 'attacker', value: number) {
+  const total = points(slot)
+  if (total === null) return
+  const other = post === 'keeper' ? 'attacker' : 'keeper'
+  const v = Math.max(0, Math.min(total, value))
+  goals.value[`${slot}_${post}_goals`] = v
+  goals.value[`${slot}_${other}_goals`] = total - v
+}
+
+function clearGoals(slot: Slot) {
+  goals.value[`${slot}_keeper_goals`] = null
+  goals.value[`${slot}_attacker_goals`] = null
+}
+
+// Le score change : on garde les buts du gardien et on recale l'attaquant.
+watch([scoreA, scoreB], () => {
+  for (const slot of ['a', 'b'] as const) {
+    const keeper = goals.value[`${slot}_keeper_goals`]
+    if (keeper !== null) setGoals(slot, 'keeper', keeper)
+  }
+})
 
 const complete = computed(() => Object.values(picks.value).every((v) => v !== null))
 
@@ -135,6 +170,7 @@ async function submit() {
         b_attacker_id: p.b_attacker!,
         score_a: scoreA.value,
         score_b: scoreB.value,
+        ...goals.value,
       }),
     )
     router.push({ name: 'league' })
@@ -209,6 +245,72 @@ async function submit() {
               </button>
             </div>
           </label>
+
+          <!-- Buteurs (facultatif) : une fois les joueurs et le score connus. -->
+          <div
+            v-if="
+              points(side.slot) !== null &&
+              !scoreError &&
+              picks[`${side.slot}_keeper`] &&
+              picks[`${side.slot}_attacker`]
+            "
+            class="flex flex-col gap-2 border-t border-line pt-3"
+          >
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-muted">⚽ Buteurs <span class="text-xs">(facultatif)</span></span>
+              <button
+                v-if="goals[`${side.slot}_keeper_goals`] !== null"
+                type="button"
+                class="cursor-pointer text-xs text-muted hover:text-text"
+                @click="clearGoals(side.slot)"
+              >
+                Effacer
+              </button>
+            </div>
+            <div
+              v-for="post in POSTS"
+              :key="post.key"
+              class="flex items-center justify-between gap-2 text-sm"
+            >
+              <span class="truncate">
+                {{ post.icon }}
+                {{ players.find((p) => p.id === picks[`${side.slot}_${post.key}`])?.name }}
+              </span>
+              <div class="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  class="btn-ghost h-8 w-8 p-0"
+                  :aria-label="`Un but de moins pour le ${post.label.toLowerCase()}`"
+                  @click="
+                    setGoals(
+                      side.slot,
+                      post.key,
+                      (goals[`${side.slot}_${post.key}_goals`] ?? 1) - 1,
+                    )
+                  "
+                >
+                  −
+                </button>
+                <span class="w-7 text-center font-semibold tabular-nums">
+                  {{ goals[`${side.slot}_${post.key}_goals`] ?? '–' }}
+                </span>
+                <button
+                  type="button"
+                  class="btn-ghost h-8 w-8 p-0"
+                  :aria-label="`Un but de plus pour le ${post.label.toLowerCase()}`"
+                  @click="
+                    setGoals(
+                      side.slot,
+                      post.key,
+                      (goals[`${side.slot}_${post.key}_goals`] ?? 0) + 1,
+                    )
+                  "
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
         </fieldset>
       </div>
 

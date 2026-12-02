@@ -170,26 +170,64 @@ export interface PlayerDetail extends PlayerWithStats {
     partner: PlayerRef
   }[]
   partners: (PlayerRef & { played: number; wins: number })[]
-  games: {
-    id: number
-    number: number
-    stage: Stage
-    tournament_id: number
-    tournament_name: string
-    team_name: string
-    opponent_name: string
-    score_for: number
-    score_against: number
-    best_of: BestOf
-    // BO3/BO5 : manches vues du joueur, [pour, contre].
-    sets: [number, number][] | null
-    goals_scored: number | null
-    // Gardien de son équipe dans ce match (null si non saisi).
-    keeper: boolean | null
-    // BO3/BO5 : nombre de manches jouées comme gardien (null en BO1).
-    keeper_manches: number | null
-    played_at: string | null
-  }[]
+  // Matchs tous confondus (tournois + ligue), du plus récent au plus ancien.
+  games: PlayerGame[]
+  // Bilan par saison de ligue, la plus récente d'abord.
+  league_seasons: PlayerLeagueSeason[]
+}
+
+export interface PlayerTournamentGame {
+  kind: 'tournament'
+  id: number
+  number: number
+  stage: Stage
+  tournament_id: number
+  tournament_name: string
+  team_name: string
+  opponent_name: string
+  score_for: number
+  score_against: number
+  best_of: BestOf
+  // BO3/BO5 : manches vues du joueur, [pour, contre].
+  sets: [number, number][] | null
+  goals_scored: number | null
+  // Gardien de son équipe dans ce match (null si non saisi).
+  keeper: boolean | null
+  // BO3/BO5 : nombre de manches jouées comme gardien (null en BO1).
+  keeper_manches: number | null
+  played_at: string | null
+}
+
+export interface PlayerLeagueGame {
+  kind: 'league'
+  id: number
+  season_id: number
+  season_name: string | null
+  partner_name: string
+  // « Hugo & Zoé »
+  opponent_name: string
+  score_for: number
+  score_against: number
+  goals_scored: number | null
+  keeper: boolean
+  elo_delta: number | null
+  played_at: string
+}
+
+export type PlayerGame = PlayerTournamentGame | PlayerLeagueGame
+
+export interface PlayerLeagueSeason {
+  id: number
+  name: string
+  status: SeasonStatus
+  starts_on: string
+  ends_on: string
+  // Place au classement Elo général (null : moins de matchs que le minimum).
+  rank: number | null
+  ranked_count: number
+  elo: number
+  games: number
+  wins: number
 }
 
 export interface GlobalStats {
@@ -202,6 +240,8 @@ export interface GlobalStats {
   // Gardien qui encaisse le moins par match (null si aucun gardien saisi).
   best_keeper: PlayerWithStats | null
   most_titles: PlayerWithStats | null
+  // Le plus de matchs joués (tournois + ligue, comme toutes ces stats).
+  most_games: PlayerWithStats | null
   fanny_victim: PlayerWithStats | null
   min_games_for_ranking: number
 }
@@ -236,6 +276,11 @@ export interface RankingRow {
   goals_for: number
   goals_against: number
   last_delta: number | null
+  // Buts perso, comptés sur les matchs où les buteurs sont saisis.
+  goals: number
+  games_with_goals: number
+  goals_as_keeper: number
+  goals_as_attacker: number
   attacker: PostRating
   keeper: PostRating
   // Au moins `rules.min_games` matchs (sinon « en placement »).
@@ -251,6 +296,11 @@ export interface LeagueGame {
   b_attacker_id: number
   score_a: number
   score_b: number
+  // Buts de chaque joueur (null : buteurs non saisis pour ce côté).
+  a_keeper_goals: number | null
+  a_attacker_goals: number | null
+  b_keeper_goals: number | null
+  b_attacker_goals: number | null
   status: LeagueGameStatus
   // Compte pour l'Elo : confirmé, ou validé faute de réponse au bout de 48 h.
   counted: boolean
