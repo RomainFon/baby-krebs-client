@@ -70,6 +70,12 @@ const router = createRouter({
       component: () => import('@/views/LeagueView.vue'),
     },
     {
+      path: '/ligue/direct',
+      name: 'league-live',
+      component: () => import('@/views/LeagueLiveView.vue'),
+      meta: { requiresAuth: true, requiresPlayer: true },
+    },
+    {
       path: '/ligue/saisir',
       name: 'league-entry',
       component: () => import('@/views/LeagueEntryView.vue'),

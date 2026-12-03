@@ -8,6 +8,7 @@ import { useLeagueStore } from '@/stores/league'
 import { extractErrorMessage } from '@/lib/apiError'
 import { sortByName } from '@/lib/players'
 import { previewDeltas } from '@/lib/league'
+import { loadLiveMatch, startLiveMatch } from '@/lib/liveMatch'
 import type { PlayerRef, Slot } from '@/types'
 import PageTitle from '@/components/ui/PageTitle.vue'
 
@@ -155,6 +156,29 @@ const mustInclude = computed(
     !Object.values(picks.value).includes(auth.user?.player?.id ?? -1),
 )
 
+// Match pas encore joué : on le lance en direct (buts comptés au fil de l'eau).
+const liveInProgress = loadLiveMatch()
+const canGoLive = computed(
+  () => complete.value && !mustInclude.value && scoreA.value === '' && scoreB.value === '',
+)
+function goLive() {
+  if (!season.value || !canGoLive.value) return
+  if (liveInProgress && !confirm('Un match en direct est déjà en cours : le remplacer ?')) return
+  const p = picks.value
+  startLiveMatch(
+    season.value.id,
+    target.value,
+    {
+      a_keeper: p.a_keeper!,
+      a_attacker: p.a_attacker!,
+      b_keeper: p.b_keeper!,
+      b_attacker: p.b_attacker!,
+    },
+    players.value,
+  )
+  router.push({ name: 'league-live' })
+}
+
 async function submit() {
   if (!season.value || !complete.value || scoreA.value === '' || scoreB.value === '') return
   error.value = null
@@ -192,7 +216,16 @@ async function submit() {
       <RouterLink :to="{ name: 'league' }" class="btn-ghost mt-4">Retour à la ligue</RouterLink>
     </div>
 
-    <form v-else class="flex flex-col gap-5" @submit.prevent="submit">
+    <RouterLink
+      v-if="!isLoading && liveInProgress"
+      :to="{ name: 'league-live' }"
+      class="flex items-center justify-between gap-3 rounded-3xl bg-primary px-5 py-3 font-semibold text-primary-text"
+    >
+      <span>⏱ Un match en direct est en cours</span>
+      <span>Reprendre →</span>
+    </RouterLink>
+
+    <form v-if="!isLoading && season" class="flex flex-col gap-5" @submit.prevent="submit">
       <label class="block text-sm sm:w-56">
         <span class="mb-1 block text-muted">Date du match</span>
         <input
@@ -312,6 +345,22 @@ async function submit() {
             </div>
           </div>
         </fieldset>
+      </div>
+
+      <!-- Le match n'a pas encore eu lieu : saisie en direct. -->
+      <div
+        v-if="canGoLive"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-paper px-5 py-4 text-ink"
+      >
+        <p>
+          <span class="block font-semibold">Le match va commencer ?</span>
+          <span class="block text-sm opacity-60"
+            >Compte les buts en direct : le score et les buteurs se remplissent tout seuls.</span
+          >
+        </p>
+        <button type="button" class="btn bg-ink text-paper" @click="goLive">
+          ⏱ Lancer en direct
+        </button>
       </div>
 
       <p v-if="scoreError" class="text-sm text-danger">{{ scoreError }}</p>

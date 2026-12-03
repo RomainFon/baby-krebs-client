@@ -18,6 +18,7 @@ import LeaguePodium from '@/components/LeaguePodium.vue'
 import LeagueScorersTable from '@/components/LeagueScorersTable.vue'
 import LeagueStats from '@/components/LeagueStats.vue'
 import LeagueRecap from '@/components/LeagueRecap.vue'
+import { liveScore, loadLiveMatch } from '@/lib/liveMatch'
 import PageTitle from '@/components/ui/PageTitle.vue'
 
 const auth = useAuthStore()
@@ -28,6 +29,10 @@ const router = useRouter()
 const isLoading = ref(true)
 const actionError = ref<string | null>(null)
 const busyId = ref<number | null>(null)
+
+// Match en direct en cours sur ce téléphone : bandeau pour le reprendre.
+const liveMatch = loadLiveMatch()
+const liveScoreText = liveMatch ? `${liveScore(liveMatch).a} – ${liveScore(liveMatch).b}` : ''
 
 // Saison choisie dans l'URL (?saison=), sinon celle en cours.
 const seasonId = computed(() => Number(route.query.saison) || league.defaultSeasonId())
@@ -189,6 +194,21 @@ function chooseSeason(id: number | null) {
     </div>
 
     <template v-else>
+      <RouterLink
+        v-if="liveMatch"
+        :to="{ name: 'league-live' }"
+        class="flex items-center justify-between gap-3 rounded-3xl bg-primary px-5 py-3 font-semibold text-primary-text"
+      >
+        <span class="flex min-w-0 items-center gap-2">
+          <span class="live-badge shrink-0"
+            ><span class="h-2 w-2 animate-pulse rounded-full bg-live" /> Live</span
+          >
+          <span class="truncate">Match en direct</span>
+          <span class="shrink-0 whitespace-nowrap tabular-nums">{{ liveScoreText }}</span>
+        </span>
+        <span class="shrink-0 whitespace-nowrap">Reprendre →</span>
+      </RouterLink>
+
       <p v-if="league.error" class="text-sm text-danger">{{ league.error }}</p>
       <p v-else-if="!season" class="text-sm text-muted">Chargement…</p>
 
@@ -196,7 +216,7 @@ function chooseSeason(id: number | null) {
         <div class="-mt-4 flex flex-wrap items-center justify-between gap-3">
           <p class="text-sm text-muted">
             <span v-if="season.status === 'current'" class="live-badge mr-1 align-middle"
-              >En cours</span
+              ><span class="h-2 w-2 animate-pulse rounded-full bg-live" /> En cours</span
             >
             <template v-else>{{ SEASON_STATUS_LABELS[season.status] }} · </template>
             du {{ formatDate(season.starts_on) }} au {{ formatDate(season.ends_on) }} ·
