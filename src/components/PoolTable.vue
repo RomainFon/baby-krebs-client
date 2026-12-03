@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router'
 import TeamBadge from '@/components/TeamBadge.vue'
 import { computed, ref } from 'vue'
 import type { Game, Pool, TournamentDetail } from '@/types'
@@ -45,28 +46,30 @@ function signed(n: number): string {
       </span>
     </header>
     <ol>
-      <li
-        v-for="row in pool.standings"
-        :key="row.team_id"
-        class="mx-2 flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition-opacity"
-        :class="[highlightTeamId != null && row.team_id !== highlightTeamId ? 'opacity-30' : '']"
-        :style="
-          highlightTeamId === row.team_id
-            ? { background: teamTint(teamById(tournament, row.team_id)?.color, 0.22) }
-            : undefined
-        "
-      >
-        <span class="h-5 w-1 rounded-full" :class="QUALIF_BAR[qualification(row.rank)]" />
-        <span class="w-4 text-muted tabular-nums">{{ row.rank }}</span>
-        <TeamBadge :team="teamById(tournament, row.team_id)" size="sm" />
-        <span class="flex-1 truncate font-medium">{{
-          teamById(tournament, row.team_id)?.name
-        }}</span>
-        <span class="flex tabular-nums">
-          <span class="w-6 text-center text-muted">{{ row.wins }}</span>
-          <span class="w-6 text-center text-muted">{{ row.losses }}</span>
-          <span class="w-10 text-center">{{ signed(row.goal_diff) }}</span>
-        </span>
+      <li v-for="row in pool.standings" :key="row.team_id">
+        <!-- Toute la ligne mène à la page de l'équipe. -->
+        <RouterLink
+          :to="{ name: 'team', params: { tournamentId: tournament.id, teamId: row.team_id } }"
+          class="mx-2 flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition-opacity hover:bg-surface-alt"
+          :class="[highlightTeamId != null && row.team_id !== highlightTeamId ? 'opacity-30' : '']"
+          :style="
+            highlightTeamId === row.team_id
+              ? { background: teamTint(teamById(tournament, row.team_id)?.color, 0.22) }
+              : undefined
+          "
+        >
+          <span class="h-5 w-1 rounded-full" :class="QUALIF_BAR[qualification(row.rank)]" />
+          <span class="w-4 text-muted tabular-nums">{{ row.rank }}</span>
+          <TeamBadge :team="teamById(tournament, row.team_id)" size="sm" />
+          <span class="flex-1 truncate font-medium">{{
+            teamById(tournament, row.team_id)?.name
+          }}</span>
+          <span class="flex tabular-nums">
+            <span class="w-6 text-center text-muted">{{ row.wins }}</span>
+            <span class="w-6 text-center text-muted">{{ row.losses }}</span>
+            <span class="w-10 text-center">{{ signed(row.goal_diff) }}</span>
+          </span>
+        </RouterLink>
       </li>
     </ol>
     <button
