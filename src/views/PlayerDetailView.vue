@@ -7,6 +7,7 @@ import { formatDate, STATUS_LABELS } from '@/lib/tournament'
 import { percent, plural, signed } from '@/lib/format'
 import { SEASON_STATUS_LABELS } from '@/lib/league'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import LeagueEloChart from '@/components/LeagueEloChart.vue'
 
 const props = defineProps<{ playerId: number }>()
 
@@ -83,6 +84,12 @@ const bestSeason = computed(
       .filter((s) => s.rank !== null)
       .sort((a, b) => a.rank! - b.rank! || b.elo - a.elo)[0] ?? null,
 )
+// Courbe d'Elo : la saison la plus récente par défaut, au choix sinon.
+const chartSeasonId = ref<number | null>(null)
+const chartSeason = computed(
+  () => seasons.value.find((s) => s.id === chartSeasonId.value) ?? seasons.value[0] ?? null,
+)
+
 const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' }
 
 // Répartition des matchs entre les deux postes (matchs avec gardien saisi).
@@ -523,13 +530,46 @@ const verdict = computed(() => {
             </div>
           </div>
         </div>
+
+        <!-- Courbe d'Elo de la saison choisie. -->
+        <div v-if="chartSeason && chartSeason.history.length" class="card flex flex-col gap-3 p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-semibold">Évolution de l'Elo</p>
+              <p class="text-xs text-muted">
+                {{ chartSeason.name }} · de {{ chartSeason.start }} à {{ chartSeason.elo }}
+                <template v-if="chartSeason.peak > chartSeason.start">
+                  · record {{ chartSeason.peak }}</template
+                >
+              </p>
+            </div>
+            <div v-if="seasons.length > 1" class="flex flex-wrap gap-1.5">
+              <button
+                v-for="s in seasons"
+                :key="s.id"
+                type="button"
+                class="pill py-1 text-xs"
+                :class="s.id === chartSeason.id && 'pill-active'"
+                @click="chartSeasonId = s.id"
+              >
+                {{ s.name }}
+              </button>
+            </div>
+          </div>
+          <LeagueEloChart
+            :key="chartSeason.id"
+            :history="chartSeason.history"
+            :start="chartSeason.start"
+            :peak="chartSeason.peak"
+          />
+        </div>
       </section>
 
       <div class="grid gap-6 md:grid-cols-2">
         <section class="flex flex-col gap-2">
           <h2 class="section-title">Coéquipiers</h2>
           <p v-if="player.partners.length" class="-mt-1 text-xs text-muted">
-            Les 3 avec qui il a le plus joué.
+            Les 3 partenaires les plus fréquents.
           </p>
           <p v-if="player.partners.length === 0" class="text-sm text-muted">
             Aucun pour l'instant.

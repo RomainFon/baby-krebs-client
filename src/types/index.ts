@@ -228,6 +228,10 @@ export interface PlayerLeagueSeason {
   elo: number
   games: number
   wins: number
+  // Courbe : Elo de départ, record, et Elo général après chaque match.
+  start: number
+  peak: number
+  history: { played_on: string; elo: number }[]
 }
 
 export interface GlobalStats {
