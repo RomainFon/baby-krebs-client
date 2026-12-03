@@ -61,7 +61,7 @@ const positions = computed(() => {
     {
       key: 'keeper',
       emoji: '🧤',
-      title: 'Au but',
+      title: 'En défense',
       played: s.games_as_keeper,
       wins: s.wins_as_keeper,
       rate: s.keeper_win_rate,

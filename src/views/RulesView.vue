@@ -30,6 +30,6 @@ const html = computed(() => renderRules(props.tournament.rules))
     </div>
 
     <!-- eslint-disable-next-line vue/no-v-html -- Markdown rendu sans HTML brut -->
-    <article v-else class="rules card max-w-3xl p-6 sm:p-8" v-html="html" />
+    <article v-else class="rules card w-full p-6 sm:p-8" v-html="html" />
   </div>
 </template>

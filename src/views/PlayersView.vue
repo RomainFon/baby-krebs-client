@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { fetchPlayers } from '@/api/tournaments'
 import type { PlayerStats, PlayerWithStats } from '@/types'
 import { percent } from '@/lib/format'
 import PageTitle from '@/components/ui/PageTitle.vue'
 
+const router = useRouter()
 const players = ref<PlayerWithStats[]>([])
 const isLoading = ref(true)
 const search = ref('')
@@ -252,7 +253,8 @@ const rows = computed(() => {
           <tr
             v-for="(p, i) in rows"
             :key="p.id"
-            class="border-b border-line last:border-0 hover:bg-surface-alt"
+            class="cursor-pointer border-b border-line last:border-0 hover:bg-surface-alt"
+            @click="router.push({ name: 'player', params: { playerId: p.id } })"
           >
             <td class="px-4 py-2.5">
               <RouterLink
