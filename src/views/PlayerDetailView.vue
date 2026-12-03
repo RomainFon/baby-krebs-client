@@ -117,7 +117,7 @@ const postComment = computed(() => {
         }
       : {
           emoji: '⚡',
-          text: `Conseil d'ami : évite les cages. ${percent(att)} de victoires devant, ${percent(def)} au but… tes coéquipiers te remercient d'avance.`,
+          text: `Conseil d'ami : évite les cages. ${percent(att)} de victoires devant, ${percent(def)} en défense… tes coéquipiers te remercient d'avance.`,
         }
   }
   if (share.attack >= 0.8) {
@@ -301,7 +301,7 @@ const verdict = computed(() => {
                 <span class="ml-1.5 text-sm font-semibold">⚽ en attaque</span>
               </p>
               <p class="text-right">
-                <span class="mr-1.5 text-sm font-semibold">au but 🧤</span>
+                <span class="mr-1.5 text-sm font-semibold">en défense 🧤</span>
                 <span class="display text-4xl tabular-nums">{{ percent(postShare.keeper) }}</span>
               </p>
             </div>

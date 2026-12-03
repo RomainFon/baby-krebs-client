@@ -183,7 +183,7 @@ function momentText(m: GameMoment): string {
           <dd class="display pt-[0.15em] text-3xl tabular-nums">
             {{ percent(line.gamesAsAttacker / line.games) }}
           </dd>
-          <p class="text-xs text-muted">des matchs ({{ line.gamesAsKeeper }} au but)</p>
+          <p class="text-xs text-muted">des matchs ({{ line.gamesAsKeeper }} en défense)</p>
         </div>
       </dl>
 

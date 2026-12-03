@@ -231,7 +231,7 @@ export function seasonAwards(season: SeasonDetail, lines: Map<number, PlayerSeas
         emoji,
         label,
         winners: [best.player],
-        detail: `${best.value} d'Elo ${kind === 'attacker' ? 'en attaque' : 'au but'}`,
+        detail: `${best.value} d'Elo ${kind === 'attacker' ? 'en attaque' : 'en défense'}`,
       })
     }
   }
