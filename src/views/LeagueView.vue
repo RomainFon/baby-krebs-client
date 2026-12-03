@@ -17,6 +17,7 @@ import LeagueHelp from '@/components/LeagueHelp.vue'
 import LeaguePodium from '@/components/LeaguePodium.vue'
 import LeagueScorersTable from '@/components/LeagueScorersTable.vue'
 import LeagueStats from '@/components/LeagueStats.vue'
+import LeagueRecap from '@/components/LeagueRecap.vue'
 import PageTitle from '@/components/ui/PageTitle.vue'
 
 const auth = useAuthStore()
@@ -93,14 +94,26 @@ const TABS = [
   { key: 'classement', label: 'Classement' },
   { key: 'matchs', label: 'Matchs' },
   { key: 'stats', label: 'Stats' },
+  { key: 'bilan', label: 'Bilan' },
   { key: 'aide', label: '?', title: 'Comment marche la ligue' },
 ] as const
 type TabKey = (typeof TABS)[number]['key']
+// Le bilan n'existe qu'une fois la saison terminée, et c'est alors la page
+// d'arrivée (premier onglet).
+const isFinished = computed(() => season.value?.status === 'finished')
+const tabs = computed(() =>
+  isFinished.value
+    ? [TABS[3], ...TABS.filter((t) => t.key !== 'bilan')]
+    : TABS.filter((t) => t.key !== 'bilan'),
+)
+const defaultTab = computed<TabKey>(() => (isFinished.value ? 'bilan' : 'classement'))
 const tab = computed<TabKey>(() =>
-  TABS.some((t) => t.key === route.query.onglet) ? (route.query.onglet as TabKey) : 'classement',
+  tabs.value.some((t) => t.key === route.query.onglet)
+    ? (route.query.onglet as TabKey)
+    : defaultTab.value,
 )
 function setTab(key: TabKey) {
-  router.replace({ query: { ...route.query, onglet: key === 'classement' ? undefined : key } })
+  router.replace({ query: { ...route.query, onglet: key === defaultTab.value ? undefined : key } })
 }
 
 // Onglet Matchs : toute la saison, par paquets de 10.
@@ -141,8 +154,19 @@ function hoursLeft(game: LeagueGame): string {
   return h > 1 ? `${h} h` : 'moins d’une heure'
 }
 
-function chooseSeason(id: number) {
-  router.replace({ query: { ...route.query, saison: id } })
+// Saisons : celle en cours en avant ; les autres (passées, à venir) dans un
+// menu discret. Changer de saison repart sur sa page d'arrivée.
+const currentSeason = computed(() => league.seasons.find((s) => s.status === 'current') ?? null)
+const otherSeasons = computed(() => league.seasons.filter((s) => s.id !== currentSeason.value?.id))
+// Dernière saison (aucune ne commence après) : on peut préparer la suivante.
+const isLatestSeason = computed(
+  () => !!season.value && !league.seasons.some((s) => s.starts_on > season.value!.ends_on),
+)
+const lastFinished = computed(() => league.seasons.find((s) => s.status === 'finished') ?? null)
+const isArchive = computed(() => !!currentSeason.value && seasonId.value !== currentSeason.value.id)
+
+function chooseSeason(id: number | null) {
+  router.push({ query: id && id !== currentSeason.value?.id ? { saison: id } : {} })
 }
 </script>
 
@@ -165,27 +189,69 @@ function chooseSeason(id: number) {
     </div>
 
     <template v-else>
-      <nav v-if="league.seasons.length > 1" class="flex gap-2 overflow-x-auto">
-        <button
-          v-for="s in league.seasons"
-          :key="s.id"
-          type="button"
-          class="pill"
-          :class="s.id === seasonId && 'pill-active'"
-          @click="chooseSeason(s.id)"
-        >
-          {{ s.name }}
-        </button>
-      </nav>
-
       <p v-if="league.error" class="text-sm text-danger">{{ league.error }}</p>
       <p v-else-if="!season" class="text-sm text-muted">Chargement…</p>
 
       <template v-else>
-        <p class="-mt-4 text-sm text-muted">
-          {{ SEASON_STATUS_LABELS[season.status] }} · du {{ formatDate(season.starts_on) }} au
-          {{ formatDate(season.ends_on) }} · {{ plural(season.games_count, 'match', 'matchs') }}
-        </p>
+        <div class="-mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-sm text-muted">
+            <span v-if="season.status === 'current'" class="live-badge mr-1 align-middle"
+              >En cours</span
+            >
+            <template v-else>{{ SEASON_STATUS_LABELS[season.status] }} · </template>
+            du {{ formatDate(season.starts_on) }} au {{ formatDate(season.ends_on) }} ·
+            {{ plural(season.games_count, 'match', 'matchs') }}
+          </p>
+          <!-- Autres saisons : menu discret (la saison en cours reste en avant). -->
+          <select
+            v-if="otherSeasons.length"
+            :value="isArchive || !currentSeason ? season.id : ''"
+            class="field w-auto py-1.5 text-sm text-muted"
+            aria-label="Changer de saison"
+            @change="chooseSeason(Number(($event.target as HTMLSelectElement).value) || null)"
+          >
+            <option v-if="currentSeason" value="">
+              {{ isArchive ? `← ${currentSeason.name} (en cours)` : 'Saisons précédentes…' }}
+            </option>
+            <option v-for="s in otherSeasons" :key="s.id" :value="s.id">
+              {{ s.name }} · {{ SEASON_STATUS_LABELS[s.status].toLowerCase() }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Saison passée consultée : retour facile à la saison en cours. -->
+        <div
+          v-if="isArchive"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-surface px-5 py-3"
+        >
+          <p class="text-sm text-muted">
+            {{
+              isFinished ? '📦 Saison terminée : tu consultes les archives.' : '📅 Saison à venir.'
+            }}
+          </p>
+          <button type="button" class="btn-primary py-1.5 text-sm" @click="chooseSeason(null)">
+            Revenir à {{ currentSeason!.name }}
+          </button>
+        </div>
+
+        <!-- Saison en cours : le bilan de la dernière saison terminée, en vitrine. -->
+        <button
+          v-else-if="lastFinished && season.status === 'current'"
+          type="button"
+          class="flex items-center justify-between gap-4 rounded-3xl bg-paper px-5 py-4 text-left text-ink transition-transform hover:-translate-y-0.5"
+          @click="chooseSeason(lastFinished.id)"
+        >
+          <span class="flex items-center gap-3">
+            <span class="text-3xl" aria-hidden="true">🏆</span>
+            <span>
+              <span class="block font-semibold">Bilan · {{ lastFinished.name }}</span>
+              <span class="block text-sm opacity-60"
+                >Podium final, trophées et ton bilan perso.</span
+              >
+            </span>
+          </span>
+          <span class="shrink-0 font-semibold">Voir →</span>
+        </button>
 
         <!-- Visiteur / compte pas encore rattaché -->
         <div
@@ -251,7 +317,7 @@ function chooseSeason(id: number) {
         <!-- Onglets -->
         <nav class="flex gap-1.5 overflow-x-auto rounded-full bg-surface p-1.5 sm:w-fit">
           <button
-            v-for="t in TABS"
+            v-for="t in tabs"
             :key="t.key"
             type="button"
             class="pill flex-1 sm:flex-none sm:px-6"
@@ -412,6 +478,12 @@ function chooseSeason(id: number) {
 
         <!-- Stats -->
         <LeagueStats v-if="tab === 'stats'" :season="season" :me="me" />
+        <LeagueRecap
+          v-if="tab === 'bilan'"
+          :season="season"
+          :me="me"
+          :can-prepare-next="auth.isAdmin && isLatestSeason"
+        />
 
         <!-- Matchs -->
         <template v-if="tab === 'matchs'">

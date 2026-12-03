@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   createSeason,
   deleteLeagueGame,
@@ -15,7 +15,7 @@ import { extractErrorMessage } from '@/lib/apiError'
 import { plural } from '@/lib/format'
 import { formatDate } from '@/lib/tournament'
 import { SEASON_STATUS_LABELS } from '@/lib/league'
-import type { LeagueGame, LeagueGameStatus, SeasonDetail } from '@/types'
+import type { LeagueGame, LeagueGameStatus, Season, SeasonDetail } from '@/types'
 import AdminTabs from '@/components/admin/AdminTabs.vue'
 import LeagueGameRow from '@/components/LeagueGameRow.vue'
 import AppModal from '@/components/ui/AppModal.vue'
@@ -27,14 +27,42 @@ const error = ref<string | null>(null)
 const selectedId = ref<number | null>(null)
 const detail = ref<SeasonDetail | null>(null)
 
+const route = useRoute()
+const router = useRouter()
+
 onMounted(async () => {
   try {
     await league.loadSeasons()
     selectedId.value = league.defaultSeasonId()
+    // Depuis le bilan d'une saison (?suite=id) : création de la suivante
+    // pré-remplie (lendemain de la fin, même durée, même score cible).
+    const previous = league.seasons.find((s) => s.id === Number(route.query.suite))
+    if (previous) {
+      openNext(previous)
+      router.replace({ query: {} })
+    }
   } finally {
     isLoading.value = false
   }
 })
+
+const DAY = 86_400_000
+const toDay = (date: string) => Date.parse(`${date}T12:00:00Z`)
+const fromDay = (time: number) => new Date(time).toISOString().slice(0, 10)
+
+function openNext(previous: Season) {
+  const start = toDay(previous.ends_on) + DAY
+  const length = toDay(previous.ends_on) - toDay(previous.starts_on)
+  // « Saison 2 » → « Saison 3 » ; sinon nom à saisir.
+  const numbered = previous.name.match(/^(.*?)(\d+)$/)
+  openCreate()
+  form.value = {
+    name: numbered ? `${numbered[1]}${Number(numbered[2]) + 1}` : '',
+    starts_on: fromDay(start),
+    ends_on: fromDay(start + length),
+    target_score: previous.target_score,
+  }
+}
 
 watch(selectedId, async (id) => {
   detail.value = id ? await fetchSeason(id) : null
