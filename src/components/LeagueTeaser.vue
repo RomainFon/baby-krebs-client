@@ -83,9 +83,7 @@ const STEPS = [
         <p class="text-sm font-semibold tracking-wide uppercase opacity-70">
           {{ next ? next.name : 'Nouveau' }} · bientôt
         </p>
-        <p class="display pt-[0.15em] text-5xl sm:text-7xl">
-          Chaque match<br />compte.
-        </p>
+        <p class="display pt-[0.15em] text-5xl sm:text-7xl">Chaque match<br />compte.</p>
         <p class="max-w-xl text-lg font-medium">
           La ligue, c’est le baby de tous les jours qui devient une compétition : un classement qui
           bouge à chaque partie, toute la saison.

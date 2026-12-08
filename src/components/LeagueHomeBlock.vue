@@ -63,9 +63,7 @@ const canEnter = computed(
         </p>
       </div>
       <span class="flex items-center gap-3">
-        <span
-          v-if="teaser.next"
-          class="display text-5xl leading-none text-primary tabular-nums"
+        <span v-if="teaser.next" class="display text-5xl leading-none text-primary tabular-nums"
           >J-{{ daysUntil(teaser.next.starts_on) }}</span
         >
         <span class="text-sm font-semibold text-primary">Découvrir →</span>
