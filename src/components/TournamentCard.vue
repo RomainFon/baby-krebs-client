@@ -54,7 +54,7 @@ const progress = computed(() =>
     class="flex items-center justify-between gap-4 rounded-3xl bg-surface px-5 py-4 transition-colors hover:bg-surface-alt"
   >
     <div class="min-w-0">
-      <p class="display truncate text-2xl">{{ tournament.name }}</p>
+      <p class="display truncate pt-[0.15em] text-2xl">{{ tournament.name }}</p>
       <p v-if="tournament.champion" class="flex items-center gap-1.5 truncate text-sm text-muted">
         🏆 <TeamBadge :team="tournament.champion" size="xs" />
         <span class="font-semibold text-primary">{{ tournament.champion.name }}</span> ·

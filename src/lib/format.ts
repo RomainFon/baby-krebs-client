@@ -9,3 +9,8 @@ export function signed(n: number): string {
 export function plural(n: number, word: string, pluralWord = `${word}s`): string {
   return `${n} ${n > 1 ? pluralWord : word}`
 }
+
+/** Nombre à une décimale, à la française : 4,8. */
+export function decimal(n: number): string {
+  return n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+}

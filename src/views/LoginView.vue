@@ -15,7 +15,7 @@ const isSubmitting = ref(false)
 // Retours d'échec du callback SSO Microsoft (MicrosoftAuthController côté API).
 const SSO_ERRORS: Record<string, string> = {
   unauthorized:
-    "Ce compte Microsoft n'est pas autorisé : seuls les organisateurs ont accès à l'admin.",
+    "Ce compte n'a pas encore accès au site : demande à un admin de te créer un compte avec ton adresse de l'entreprise.",
   microsoft: 'La connexion avec Microsoft a échoué. Réessaie.',
 }
 
@@ -45,7 +45,7 @@ async function handleSubmit() {
   <div class="flex min-h-screen flex-col items-center justify-center px-4">
     <div class="mb-8 w-full max-w-sm">
       <img src="/favicon.svg" alt="" class="mb-6 h-14 w-14" />
-      <p class="kicker">Espace organisateur</p>
+      <p class="kicker">Ton espace joueur</p>
       <h1 class="display text-7xl">Connexion</h1>
     </div>
 
@@ -67,7 +67,7 @@ async function handleSubmit() {
 
       <div class="flex items-center gap-3 text-xs text-muted">
         <div class="h-px flex-1 bg-line" />
-        ou avec un mot de passe
+        organisateurs : mot de passe
         <div class="h-px flex-1 bg-line" />
       </div>
 

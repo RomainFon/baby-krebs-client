@@ -33,7 +33,7 @@ const finished = computed(() => store.list.filter((t) => t.status === 'finished'
     <template v-else>
       <p v-if="store.list.length === 0" class="card p-6 text-center text-muted">
         Aucun tournoi pour l'instant.
-        <RouterLink v-if="auth.user" :to="{ name: 'admin' }" class="text-primary hover:underline"
+        <RouterLink v-if="auth.isAdmin" :to="{ name: 'admin' }" class="text-primary hover:underline"
           >En créer un</RouterLink
         >
       </p>

@@ -6,6 +6,7 @@ const route = useRoute()
 const TABS = [
   { label: 'Tournois', name: 'admin' },
   { label: 'Joueurs', name: 'admin-players' },
+  { label: 'Ligue', name: 'admin-league' },
 ]
 </script>
 

@@ -11,7 +11,7 @@ const auth = useAuthStore()
 
 type Tab = {
   label: string
-  icon: 'home' | 'trophy' | 'users' | 'settings'
+  icon: 'home' | 'trophy' | 'ladder' | 'users' | 'settings'
   to: { name: string }
   active: boolean
 }
@@ -26,9 +26,10 @@ const tabs = computed<Tab[]>(() => {
       to: { name: 'tournaments' },
       active: route.path.startsWith('/tournois'),
     },
+    { label: 'Ligue', icon: 'ladder', to: { name: 'league' }, active: name.startsWith('league') },
     { label: 'Joueurs', icon: 'users', to: { name: 'players' }, active: name.startsWith('player') },
   ]
-  if (auth.user) {
+  if (auth.isAdmin) {
     items.push({
       label: 'Admin',
       icon: 'settings',
