@@ -237,7 +237,9 @@ async function removeGame(game: LeagueGame) {
         <div v-else class="card flex flex-col divide-y divide-line">
           <LeagueGameRow v-for="g in games" :key="g.id" :season="detail" :game="g">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-xs text-muted">Saisi par {{ g.created_by_name ?? '?' }}</p>
+              <p class="text-xs text-muted">
+                {{ g.anonymous ? 'Saisi sans compte' : `Saisi par ${g.created_by_name ?? '?'}` }}
+              </p>
               <div class="flex gap-2">
                 <button
                   v-if="g.status !== 'confirmed'"

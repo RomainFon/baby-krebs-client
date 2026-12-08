@@ -308,7 +308,10 @@ export interface LeagueGame {
   status: LeagueGameStatus
   // Compte pour l'Elo : confirmé, ou validé faute de réponse au bout de 48 h.
   counted: boolean
-  auto_confirm_at: string
+  // Validation automatique ; null pour une saisie anonyme (jamais toute seule).
+  auto_confirm_at: string | null
+  // Saisi sans compte (ou par un compte hors du match) : un des 4 doit confirmer.
+  anonymous: boolean
   // Côté de celui qui a saisi : l'autre côté confirme (null : admin hors match).
   created_side: Slot | null
   created_by_name: string | null

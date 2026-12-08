@@ -149,18 +149,16 @@ function elo(id: number): number {
   )
 }
 
-const mustInclude = computed(
-  () =>
-    !auth.isAdmin &&
-    complete.value &&
-    !Object.values(picks.value).includes(auth.user?.player?.id ?? -1),
+// Saisie publique : sans compte, ou par un compte qui n'est pas dans le match,
+// le match est anonyme et ne compte qu'une fois confirmé par un des 4 joueurs
+// (jamais validé tout seul au bout de 48 h).
+const isAnonymous = computed(
+  () => !auth.isAdmin && !Object.values(picks.value).includes(auth.user?.player?.id ?? -1),
 )
 
 // Match pas encore joué : on le lance en direct (buts comptés au fil de l'eau).
 const liveInProgress = loadLiveMatch()
-const canGoLive = computed(
-  () => complete.value && !mustInclude.value && scoreA.value === '' && scoreB.value === '',
-)
+const canGoLive = computed(() => complete.value && scoreA.value === '' && scoreB.value === '')
 function goLive() {
   if (!season.value || !canGoLive.value) return
   if (liveInProgress && !confirm('Un match en direct est déjà en cours : le remplacer ?')) return
@@ -364,9 +362,6 @@ async function submit() {
       </div>
 
       <p v-if="scoreError" class="text-sm text-danger">{{ scoreError }}</p>
-      <p v-if="mustInclude" class="text-sm text-danger">
-        Tu ne peux saisir qu'un match auquel tu as joué.
-      </p>
 
       <div v-if="preview" class="card flex flex-col gap-2 p-5">
         <p class="text-sm text-muted">Elo en jeu</p>
@@ -381,7 +376,11 @@ async function submit() {
             </span>
           </span>
         </div>
-        <p v-if="!auth.isAdmin" class="text-xs text-muted">
+        <p v-if="isAnonymous" class="text-xs text-muted">
+          {{ auth.user ? 'Tu n’es pas dans ce match : saisie' : 'Saisie sans compte' }} : il ne
+          comptera qu’une fois confirmé par un des 4 joueurs (pas de validation automatique).
+        </p>
+        <p v-else-if="!auth.isAdmin" class="text-xs text-muted">
           Compte une fois confirmé par un adversaire (ou au bout de
           {{ season.rules.auto_confirm_hours }} h).
         </p>
@@ -394,14 +393,7 @@ async function submit() {
         <button
           type="submit"
           class="btn-primary"
-          :disabled="
-            isSubmitting ||
-            !complete ||
-            !!scoreError ||
-            mustInclude ||
-            scoreA === '' ||
-            scoreB === ''
-          "
+          :disabled="isSubmitting || !complete || !!scoreError || scoreA === '' || scoreB === ''"
         >
           {{ isSubmitting ? 'Envoi…' : 'Enregistrer le match' }}
         </button>

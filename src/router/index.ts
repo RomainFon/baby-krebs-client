@@ -73,13 +73,13 @@ const router = createRouter({
       path: '/ligue/direct',
       name: 'league-live',
       component: () => import('@/views/LeagueLiveView.vue'),
-      meta: { requiresAuth: true, requiresPlayer: true },
     },
     {
       path: '/ligue/saisir',
       name: 'league-entry',
+      // Saisie publique (demande du 2026-12-08) : sans compte, le match est
+      // anonyme et attend la confirmation d'un des 4 joueurs.
       component: () => import('@/views/LeagueEntryView.vue'),
-      meta: { requiresAuth: true, requiresPlayer: true },
     },
     {
       path: '/joueurs',

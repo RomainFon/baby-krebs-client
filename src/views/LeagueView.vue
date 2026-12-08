@@ -146,9 +146,8 @@ const shownGames = ref(PAGE)
 watch(seasonId, () => (shownGames.value = PAGE))
 const games = computed(() => season.value?.games.slice(0, shownGames.value) ?? [])
 
-const canEnter = computed(
-  () => season.value?.status === 'current' && (auth.user?.player || auth.isAdmin),
-)
+// Saisie publique : tout le monde peut saisir dans la saison en cours.
+const canEnter = computed(() => season.value?.status === 'current')
 
 async function act(game: LeagueGame, action: 'confirm' | 'dispute' | 'delete') {
   if (
@@ -174,6 +173,7 @@ async function act(game: LeagueGame, action: 'confirm' | 'dispute' | 'delete') {
 }
 
 function hoursLeft(game: LeagueGame): string {
+  if (!game.auto_confirm_at) return ''
   const h = Math.max(0, Math.ceil((Date.parse(game.auto_confirm_at) - Date.now()) / 3_600_000))
   return h > 1 ? `${h} h` : 'moins d’une heure'
 }
@@ -295,7 +295,8 @@ function chooseSeason(id: number | null) {
           class="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-surface p-5"
         >
           <p class="text-sm text-muted">
-            Connecte-toi avec ton compte Microsoft pour saisir tes matchs.
+            Pas besoin de compte pour saisir un match. Connecte-toi avec ton compte Microsoft pour
+            confirmer ceux où tu as joué.
           </p>
           <RouterLink :to="{ name: 'login' }" class="btn-primary">Se connecter</RouterLink>
         </div>
@@ -324,7 +325,10 @@ function chooseSeason(id: number | null) {
               :highlight="me"
             >
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-xs text-muted">
+                <p v-if="g.anonymous" class="text-xs text-muted">
+                  Saisi sans compte · ne compte qu’une fois confirmé par un des 4 joueurs
+                </p>
+                <p v-else class="text-xs text-muted">
                   Saisi par {{ g.created_by_name }} · validé automatiquement dans {{ hoursLeft(g) }}
                 </p>
                 <div class="flex gap-2">

@@ -41,9 +41,8 @@ const lastGames = computed(() => season.value?.games.slice(0, 3) ?? [])
 const toAnswer = computed(
   () => season.value?.games.filter((g) => canAnswer(g, me.value)).length ?? 0,
 )
-const canEnter = computed(
-  () => season.value?.status === 'current' && (auth.user?.player || auth.isAdmin),
-)
+// Saisie publique : tout le monde peut saisir dans la saison en cours.
+const canEnter = computed(() => season.value?.status === 'current')
 </script>
 
 <template>

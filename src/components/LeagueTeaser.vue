@@ -62,7 +62,7 @@ const STEPS = [
   {
     n: '2',
     title: 'Saisis le score',
-    text: 'Un joueur d’en face confirme (sinon ça compte tout seul au bout de 48 h).',
+    text: 'Même sans compte. Un joueur du match confirme depuis son compte, et c’est validé.',
   },
   { n: '3', title: 'Grimpe au classement', text: 'Tout le monde part à 1000. À toi de jouer.' },
 ]

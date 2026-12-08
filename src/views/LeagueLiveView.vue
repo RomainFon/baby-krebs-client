@@ -112,6 +112,14 @@ function localDay(date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+// Saisie publique : sans compte (ou hors du match), le match attend qu'un des
+// 4 joueurs le confirme, sans validation automatique.
+const savedAnonymous = computed(() => {
+  const m = saved.value ?? match.value
+  const ids = m ? Object.values(m.lineup) : []
+  return !ids.includes(auth.user?.player?.id ?? -1)
+})
+
 async function save() {
   const m = match.value
   if (!m || !winner.value) return
@@ -161,7 +169,9 @@ function playAgain() {
           {{
             auth.isAdmin
               ? 'Saisi par un admin : il compte tout de suite.'
-              : 'Il attend la confirmation d’un adversaire (ou compte tout seul au bout de 48 h).'
+              : savedAnonymous
+                ? 'Saisi sans compte : il comptera une fois confirmé par un des 4 joueurs.'
+                : 'Il attend la confirmation d’un adversaire (ou compte tout seul au bout de 48 h).'
           }}
         </p>
       </div>

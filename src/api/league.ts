@@ -1,4 +1,4 @@
-import { http } from './client'
+import { ensureCsrfCookie, http } from './client'
 import type { LeagueGameStatus, PlayerRef, Season, SeasonDetail, User } from '@/types'
 
 type Detail = Promise<SeasonDetail>
@@ -50,7 +50,12 @@ export interface LeagueGamePayload {
   b_attacker_goals?: number | null
 }
 
-export function createLeagueGame(seasonId: number, payload: LeagueGamePayload): Detail {
+// Route publique (saisie sans compte) : il faut le cookie CSRF même sans session.
+export async function createLeagueGame(
+  seasonId: number,
+  payload: LeagueGamePayload,
+): Promise<SeasonDetail> {
+  await ensureCsrfCookie()
   return unwrap(http.post(`/api/seasons/${seasonId}/games`, payload))
 }
 

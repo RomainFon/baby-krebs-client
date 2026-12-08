@@ -65,12 +65,12 @@ const steps = computed(() => [
   {
     n: '2',
     title: 'Saisis',
-    text: '« + Saisir un match » : les 4 joueurs à leur poste (🧤 gardien, ⚡ attaquant), le score, et l’Elo en jeu s’affiche avant d’envoyer.',
+    text: '« + Saisir un match », même sans compte : les 4 joueurs à leur poste (🧤 gardien, ⚡ attaquant), le score, et l’Elo en jeu s’affiche avant d’envoyer.',
   },
   {
     n: '3',
     title: 'Fais confirmer',
-    text: `Un joueur d’en face confirme ou conteste. Sans réponse, ça compte tout seul au bout de ${rules.value.auto_confirm_hours} h.`,
+    text: `Un joueur d’en face confirme ou conteste depuis son compte. Saisi par un joueur connecté, ça compte tout seul au bout de ${rules.value.auto_confirm_hours} h sans réponse.`,
   },
   {
     n: '4',
@@ -123,12 +123,16 @@ const rankings = computed(() => [
 const goodToKnow = computed(() => [
   { emoji: '✅', text: 'Seuls les matchs validés comptent, pour l’Elo comme pour les stats.' },
   {
+    emoji: '🔓',
+    text: 'Saisi sans compte (ou par quelqu’un qui n’a pas joué), un match ne compte qu’une fois confirmé par un des 4 joueurs : pas de validation automatique.',
+  },
+  {
     emoji: '⚔️',
     text: 'Un match contesté ne compte pas tant qu’un admin n’a pas tranché.',
   },
   {
     emoji: '✏️',
-    text: 'Tu peux supprimer ta propre saisie tant qu’elle n’est pas validée (faute de frappe).',
+    text: 'Connecté, tu peux supprimer ta propre saisie tant qu’elle n’est pas validée (faute de frappe). Une saisie sans compte, seul un admin peut la supprimer.',
   },
   {
     emoji: '⚽',
