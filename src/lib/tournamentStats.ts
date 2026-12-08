@@ -23,11 +23,17 @@ export interface TeamLine {
 export interface PlayerLine {
   player: PlayerRef
   team: Team
-  // Manches jouées au poste, buts marqués / encaissés par l'équipe pendant ces manches.
+  // Manches comptées au poste et buts sur ces manches : pour un défenseur,
+  // buts encaissés par l'équipe ; pour un attaquant, ses propres buts
+  // (seulement les manches où les buteurs de son équipe sont saisis), sinon
+  // buts de l'équipe si aucun buteur n'est saisi dans le tournoi (`own_goals`).
   manches: number
   goals: number
   avg: number
 }
+
+/** Nombre minimum de manches au poste pour un MVP attaquant / défenseur. */
+export const MIN_MANCHES = 3
 
 export interface Leaders<T> {
   // Plusieurs entrées en cas d'égalité parfaite.
@@ -81,12 +87,18 @@ export function teamLines(tournament: TournamentDetail): TeamLine[] {
     .filter((line) => line.games > 0)
 }
 
-/** Attaquants et défenseurs (gardiens) du tournoi, d'après les gardiens saisis. */
+/**
+ * Attaquants et défenseurs (gardiens) du tournoi, d'après les gardiens saisis.
+ * `own_goals` : vrai si les attaquants sont jugés sur leurs propres buts
+ * (dès qu'un buteur est saisi pour un attaquant), sinon sur ceux de l'équipe.
+ */
 export function playerLines(tournament: TournamentDetail): {
   attackers: PlayerLine[]
   defenders: PlayerLine[]
+  own_goals: boolean
 } {
   const attackers = new Map<number, PlayerLine>()
+  const ownAttackers = new Map<number, PlayerLine>()
   const defenders = new Map<number, PlayerLine>()
   const add = (map: Map<number, PlayerLine>, player: PlayerRef, team: Team, goals: number) => {
     const line = map.get(player.id) ?? { player, team, manches: 0, goals: 0, avg: 0 }
@@ -98,22 +110,43 @@ export function playerLines(tournament: TournamentDetail): {
   for (const game of tournament.games) {
     gameManches(game).forEach((m, index) => {
       const keepers = mancheKeepers(game, index)
+      const scorers = game.goals.filter((g) => g.manche === index + 1)
       for (const own of ['a', 'b'] as const) {
         const team = tournament.teams.find((t) => t.id === game[`team_${own}_id`])
         const keeperId = keepers[own]
-        if (!team || keeperId === null) continue
+        if (!team || keeperId == null) continue
         const other = own === 'a' ? 'b' : 'a'
         const keeper = team.players.find((p) => p.id === keeperId)
         const attacker = team.players.find((p) => p.id !== keeperId)
         if (keeper) add(defenders, keeper, team, m[other])
-        if (attacker) add(attackers, attacker, team, m[own])
+        if (!attacker) continue
+        add(attackers, attacker, team, m[own])
+        // Buteurs saisis pour cette équipe dans la manche : on prend ses buts à lui.
+        if (scorers.some((g) => team.players.some((p) => p.id === g.player_id))) {
+          const goals = scorers.find((g) => g.player_id === attacker.id)?.goals ?? 0
+          add(ownAttackers, attacker, team, goals)
+        }
       }
     })
   }
 
   const finish = (map: Map<number, PlayerLine>) =>
     [...map.values()].map((line) => ({ ...line, avg: line.goals / line.manches }))
-  return { attackers: finish(attackers), defenders: finish(defenders) }
+  const own_goals = ownAttackers.size > 0
+  return {
+    attackers: finish(own_goals ? ownAttackers : attackers),
+    defenders: finish(defenders),
+    own_goals,
+  }
+}
+
+/**
+ * Candidats d'un MVP : ceux qui ont au moins `MIN_MANCHES` manches au poste,
+ * ou tout le monde si personne ne les atteint (début de tournoi).
+ */
+export function eligible(lines: PlayerLine[]): PlayerLine[] {
+  const regulars = lines.filter((l) => l.manches >= MIN_MANCHES)
+  return regulars.length ? regulars : lines
 }
 
 /**

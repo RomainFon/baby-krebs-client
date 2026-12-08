@@ -4,7 +4,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import type { TournamentDetail } from '@/types'
 import { isPlayed } from '@/lib/tournament'
 import { percent, plural } from '@/lib/format'
-import { leaders, playerLines, teamLines } from '@/lib/tournamentStats'
+import { eligible, leaders, MIN_MANCHES, playerLines, teamLines } from '@/lib/tournamentStats'
 import type { Leaders, PlayerLine, TeamLine } from '@/lib/tournamentStats'
 import StatTile from '@/components/StatTile.vue'
 
@@ -78,7 +78,7 @@ function playerTile(
 const perGame = (line: TeamLine) => plural(line.games, 'match')
 
 const mvpTiles = computed(() => {
-  const { attackers, defenders } = players.value
+  const { attackers, defenders, own_goals } = players.value
   return [
     teamTile(
       { emoji: '👑', label: 'MVP équipe', variant: 'lime' },
@@ -93,17 +93,18 @@ const mvpTiles = computed(() => {
     playerTile(
       { emoji: '⚡', label: 'MVP attaquant', variant: 'paper' },
       leaders(
-        attackers,
+        eligible(attackers),
         (l) => l.avg,
         'max',
         (l) => [l.manches],
       ),
-      (l) => `${avg(l.avg)} buts marqués par match (${plural(l.manches, 'match')})`,
+      (l) =>
+        `${avg(l.avg)} buts ${own_goals ? 'perso' : 'de son équipe'} par match (${plural(l.manches, 'match')})`,
     ),
     playerTile(
       { emoji: '🧱', label: 'MVP défenseur' },
       leaders(
-        defenders,
+        eligible(defenders),
         (l) => l.avg,
         'min',
         (l) => [l.manches],
@@ -206,8 +207,10 @@ const sections = computed(() => [
       </section>
 
       <p class="text-xs text-muted">
-        Attaquant = coéquipier du gardien saisi ; MVP attaquant / défenseur d'après les buts marqués
-        / encaissés par l'équipe quand le joueur est à ce poste.
+        Attaquant = coéquipier du gardien saisi. MVP attaquant d'après ses propres buts (matchs avec
+        buteurs saisis), MVP défenseur d'après les buts encaissés par l'équipe quand il est dans
+        les cages ; il faut au moins {{ MIN_MANCHES }} matchs au poste (sauf si personne ne les a
+        encore).
         <template v-if="hasMultiSets">
           En BO3/BO5, chaque manche compte comme un match pour les moyennes.
         </template>
