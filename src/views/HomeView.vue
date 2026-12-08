@@ -11,6 +11,7 @@ import MatchupCard from '@/components/MatchupCard.vue'
 import GameModal from '@/components/GameModal.vue'
 import BrandName from '@/components/ui/BrandName.vue'
 import LeagueHomeBlock from '@/components/LeagueHomeBlock.vue'
+import LastChampionBlock from '@/components/LastChampionBlock.vue'
 
 const store = useTournamentStore()
 const stats = ref<GlobalStats | null>(null)
@@ -145,6 +146,8 @@ const funTiles = computed(() => {
     <p v-if="isLoading" class="text-sm text-muted">Chargement…</p>
 
     <template v-else>
+      <LastChampionBlock :tournaments="store.list" />
+
       <!-- Tournoi en cours seulement s'il y en a un ; sinon la ligue passe devant. -->
       <section v-if="live.length" class="flex flex-col gap-4">
         <h2 class="section-title">Tournoi en cours</h2>
