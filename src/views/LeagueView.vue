@@ -59,8 +59,8 @@ const season = computed(() => (league.current?.id === seasonId.value ? league.cu
 const teaser = computed(() => (isLoading.value ? null : leagueTeaser(league.seasons)))
 const me = computed(() => auth.user?.player?.id)
 
-// Vues du classement : les 3 classements Elo (principaux, mis en avant),
-// puis deux classements secondaires (duos, buteurs).
+// Vues du classement : les classements Elo (joueurs, par poste, duos),
+// mis en avant, puis le classement secondaire des buteurs.
 type RankingView = RankingKind | 'duos' | 'buteurs'
 const KINDS: { key: RankingView; label: string; icon: string; title: string }[] = [
   { key: 'overall', label: 'Général', icon: '🏆', title: 'Classement Elo' },
@@ -69,8 +69,8 @@ const KINDS: { key: RankingView; label: string; icon: string; title: string }[] 
   { key: 'duos', label: 'Duos', icon: '🤝', title: 'Classement des duos' },
   { key: 'buteurs', label: 'Buteurs', icon: '⚽', title: 'Classement des buteurs' },
 ]
-const MAIN_KINDS = KINDS.slice(0, 3)
-const OTHER_KINDS = KINDS.slice(3)
+const MAIN_KINDS = KINDS.slice(0, 4)
+const OTHER_KINDS = KINDS.slice(4)
 const kind = ref<RankingView>('overall')
 const isElo = (k: RankingView): k is RankingKind => k !== 'duos' && k !== 'buteurs'
 
@@ -78,6 +78,22 @@ const rows = computed(() =>
   season.value && isElo(kind.value) ? rankingFor(season.value, kind.value) : [],
 )
 const duos = computed(() => (season.value ? leagueStats(season.value).duos : []))
+// Podium des duos : les 3 meilleurs Elo parmi les duos classés.
+const duoPodium = computed(() => {
+  const top = duos.value
+    .filter((d) => d.elo_ranked)
+    .sort((x, y) => y.elo - x.elo || y.games - x.games)
+    .slice(0, 3)
+  return top.length === 3
+    ? top.map((d) => ({
+        players: d.players,
+        value: d.elo,
+        count: d.games,
+        winsAt: d.wins,
+        last_delta: d.last_delta,
+      }))
+    : []
+})
 const minGames = computed(() => season.value?.rules.min_games ?? 5)
 const ranked = computed(() => rows.value.filter((r) => r.count >= minGames.value))
 const placing = computed(() => rows.value.filter((r) => r.count < minGames.value))
@@ -364,12 +380,16 @@ function chooseSeason(id: number | null) {
           <div
             class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-line"
           >
-            <div class="flex gap-5 sm:gap-8" role="group" aria-label="Classements Elo">
+            <div
+              class="-mb-px flex gap-4 overflow-x-auto sm:gap-8"
+              role="group"
+              aria-label="Classements Elo"
+            >
               <button
                 v-for="k in MAIN_KINDS"
                 :key="k.key"
                 type="button"
-                class="relative cursor-pointer pt-[0.15em] pb-3 font-display text-xl tracking-wide uppercase transition-colors sm:text-3xl"
+                class="relative shrink-0 cursor-pointer pt-[0.15em] pb-3 font-display text-lg tracking-wide uppercase transition-colors sm:text-3xl"
                 :class="kind === k.key ? 'text-text' : 'text-muted hover:text-text'"
                 :title="k.title"
                 :aria-pressed="kind === k.key"
@@ -378,7 +398,7 @@ function chooseSeason(id: number | null) {
                 {{ k.label }}
                 <span
                   v-if="kind === k.key"
-                  class="absolute inset-x-0 -bottom-px h-1 rounded-full bg-primary"
+                  class="absolute inset-x-0 bottom-0 h-1 rounded-full bg-primary"
                   aria-hidden="true"
                 />
               </button>
@@ -404,7 +424,10 @@ function chooseSeason(id: number | null) {
             </div>
           </div>
 
-          <LeagueDuoTable v-if="kind === 'duos'" :duos="duos" :me="me" />
+          <template v-if="kind === 'duos'">
+            <LeaguePodium v-if="duoPodium.length" :rows="duoPodium" :me="me" show-delta />
+            <LeagueDuoTable :duos="duos" :me="me" />
+          </template>
           <LeagueScorersTable v-else-if="kind === 'buteurs'" :season="season" :me="me" />
           <template v-else>
             <p v-if="rows.length === 0" class="card p-6 text-center text-sm text-muted">
