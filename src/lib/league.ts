@@ -1,4 +1,13 @@
-import type { LeagueGame, LeagueRules, PlayerRef, RankingRow, SeasonDetail, Slot } from '@/types'
+import type {
+  LeagueGame,
+  LeagueRules,
+  PlayerRef,
+  RankingRow,
+  Season,
+  SeasonDetail,
+  Slot,
+} from '@/types'
+import { parseDay } from '@/lib/tournament'
 
 /**
  * Elo des ligues, mêmes formules que l'API (App\\Services\\LeagueRatings) :
@@ -93,3 +102,24 @@ export const SEASON_STATUS_LABELS = {
   current: 'En cours',
   finished: 'Terminée',
 } as const
+
+/**
+ * Avant la toute première saison (aucune, ou seulement des saisons à venir) :
+ * la ligue n'a encore rien à montrer, on affiche l'écran d'attente
+ * (`LeagueTeaser`, demande du 2026-12-08). Renvoie la prochaine saison
+ * programmée, s'il y en a une.
+ */
+export function leagueTeaser(seasons: Season[]): { next: Season | null } | null {
+  if (seasons.some((s) => s.status !== 'upcoming')) return null
+  const next = [...seasons].sort((a, b) => a.starts_on.localeCompare(b.starts_on))[0] ?? null
+  return { next }
+}
+
+/** Jours restants avant un jour `AAAA-MM-JJ` (0 = aujourd'hui). */
+export function daysUntil(day: string): number {
+  const target = parseDay(day)
+  if (!target) return 0
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return Math.max(0, Math.round((target.getTime() - today.getTime()) / 86_400_000))
+}

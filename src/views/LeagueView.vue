@@ -7,7 +7,7 @@ import { useLeagueStore } from '@/stores/league'
 import { extractErrorMessage } from '@/lib/apiError'
 import { percent, plural, signed } from '@/lib/format'
 import { formatDate } from '@/lib/tournament'
-import { SEASON_STATUS_LABELS, canAnswer, rankingFor, sideOf } from '@/lib/league'
+import { SEASON_STATUS_LABELS, canAnswer, leagueTeaser, rankingFor, sideOf } from '@/lib/league'
 import type { RankingKind } from '@/lib/league'
 import { leagueStats } from '@/lib/leagueStats'
 import type { LeagueGame } from '@/types'
@@ -18,6 +18,7 @@ import LeaguePodium from '@/components/LeaguePodium.vue'
 import LeagueScorersTable from '@/components/LeagueScorersTable.vue'
 import LeagueStats from '@/components/LeagueStats.vue'
 import LeagueRecap from '@/components/LeagueRecap.vue'
+import LeagueTeaser from '@/components/LeagueTeaser.vue'
 import { liveScore, loadLiveMatch } from '@/lib/liveMatch'
 import PageTitle from '@/components/ui/PageTitle.vue'
 
@@ -54,6 +55,8 @@ watch(
 )
 
 const season = computed(() => (league.current?.id === seasonId.value ? league.current : null))
+// Aucune saison commencée : écran d'attente à la place du classement vide.
+const teaser = computed(() => (isLoading.value ? null : leagueTeaser(league.seasons)))
 const me = computed(() => auth.user?.player?.id)
 
 // Vues du classement : les 3 classements Elo (principaux, mis en avant),
@@ -178,20 +181,17 @@ function chooseSeason(id: number | null) {
 <template>
   <main class="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-6">
     <div class="flex flex-wrap items-end justify-between gap-3">
-      <PageTitle kicker="Ligue" :title="season?.name ?? 'Classement'" />
+      <PageTitle
+        kicker="Ligue"
+        :title="teaser ? 'La ligue arrive' : (season?.name ?? 'Classement')"
+      />
       <RouterLink v-if="canEnter" :to="{ name: 'league-entry' }" class="btn-primary">
         + Saisir un match
       </RouterLink>
     </div>
 
     <p v-if="isLoading" class="text-sm text-muted">Chargement…</p>
-    <div v-else-if="league.seasons.length === 0" class="card p-8 text-center">
-      <p class="font-semibold">Pas encore de saison de ligue.</p>
-      <p class="mt-1 text-sm text-muted">Un admin doit en créer une pour lancer le classement.</p>
-      <RouterLink v-if="auth.isAdmin" :to="{ name: 'admin-league' }" class="btn-primary mt-4">
-        Créer une saison
-      </RouterLink>
-    </div>
+    <LeagueTeaser v-else-if="teaser" :next="teaser.next" />
 
     <template v-else>
       <RouterLink
