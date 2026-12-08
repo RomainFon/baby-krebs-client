@@ -153,6 +153,35 @@ const sections = computed(() => {
         ),
       ],
     },
+    {
+      // Synergie = Elo du duo − moyenne de l'Elo de ses 2 joueurs, sur les
+      // duos classés (assez de matchs ensemble). Positive : ils se subliment.
+      title: 'Synergie',
+      tiles: [
+        duoTile(
+          { emoji: '✨', label: 'Duo magique', variant: 'lime' },
+          leaders(
+            duos.filter((d) => d.elo_ranked && d.synergy > 0),
+            (d) => d.synergy,
+            'max',
+            moreGamesFirst,
+          ),
+          (d) =>
+            `${signed(d.synergy)} d’Elo ensemble par rapport à leur niveau · ${plural(d.games, 'match', 'matchs')}`,
+        ),
+        duoTile(
+          { emoji: '🧲', label: 'Mieux séparés', variant: 'paper' },
+          leaders(
+            duos.filter((d) => d.elo_ranked && d.synergy < 0),
+            (d) => d.synergy,
+            'min',
+            moreGamesFirst,
+          ),
+          (d) =>
+            `${signed(d.synergy)} d’Elo ensemble par rapport à leur niveau · ${plural(d.games, 'match', 'matchs')}`,
+        ),
+      ],
+    },
   ]
     .map((s) => ({ ...s, tiles: s.tiles.filter((t): t is Tile => !!t) }))
     .filter((s) => s.tiles.length)

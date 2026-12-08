@@ -325,8 +325,24 @@ export interface LeagueRules {
   auto_confirm_hours: number
 }
 
+/** Elo d'un duo (2 joueurs quel que soit le poste), calculé par l'API. */
+export interface DuoRating {
+  players: [PlayerRef, PlayerRef]
+  elo: number
+  games: number
+  wins: number
+  losses: number
+  goals_for: number
+  goals_against: number
+  last_delta: number | null
+  // Elo du duo − moyenne de l'Elo général de ses 2 joueurs.
+  synergy: number
+  ranked: boolean
+}
+
 export interface SeasonDetail extends Season {
   ranking: RankingRow[]
+  duos: DuoRating[]
   players: PlayerRef[]
   games: LeagueGame[]
   rules: LeagueRules

@@ -123,6 +123,20 @@ const examples = computed(() => [
       mais seulement sur les matchs joués à ce poste (onglets du classement).
     </p>
 
+    <h3>Elo des duos</h3>
+    <p>
+      Chaque duo (deux joueurs, quel que soit le poste) a aussi son propre Elo. Il part de
+      {{ rules.start }} comme tout le monde, même si ses joueurs sont déjà forts : un duo se fait sa
+      place en jouant. À chaque match, il est comparé aux adversaires d'après leur Elo individuel,
+      plus fiable que celui de leur duo. Il est classé à partir de
+      {{ plural(rules.min_games, 'match', 'matchs') }} ensemble.
+    </p>
+    <p>
+      La <strong>synergie</strong> compare l'Elo du duo à la moyenne de l'Elo de ses deux joueurs :
+      positive, ils jouent mieux ensemble que séparément ; négative, ils feraient mieux de changer
+      de partenaire.
+    </p>
+
     <h2>Stats</h2>
     <ul>
       <li>Seuls les matchs validés comptent.</li>
