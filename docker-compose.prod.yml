@@ -27,6 +27,8 @@ services:
       - "traefik.http.routers.baby-krebs-client.entrypoints=websecure"
       - "traefik.http.routers.baby-krebs-client.tls=true"
       - "traefik.http.routers.baby-krebs-client.tls.certresolver=letsencrypt"
+      # En-têtes de sécurité (HSTS, X-Frame-Options, nosniff…), sans CSP : middleware de l'infra
+      - "traefik.http.routers.baby-krebs-client.middlewares=secHeadersBase@file"
       - "traefik.http.routers.baby-krebs-client.priority=1"
     deploy:
       resources:
