@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import ProfileMenu from '@/components/ProfileMenu.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BrandName from '@/components/ui/BrandName.vue'
 
 const route = useRoute()
-const router = useRouter()
 const auth = useAuthStore()
 
 type Tab = {
@@ -39,11 +39,6 @@ const tabs = computed<Tab[]>(() => {
   }
   return items
 })
-
-async function handleLogout() {
-  await auth.logout()
-  router.replace({ name: 'home' })
-}
 </script>
 
 <template>
@@ -67,16 +62,7 @@ async function handleLogout() {
         </RouterLink>
       </nav>
 
-      <button
-        v-if="auth.user"
-        type="button"
-        class="ml-auto flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-alt text-muted hover:text-text md:ml-0"
-        title="Se déconnecter"
-        aria-label="Se déconnecter"
-        @click="handleLogout"
-      >
-        <AppIcon name="logout" class="h-5 w-5" />
-      </button>
+      <ProfileMenu v-if="auth.user" class="ml-auto md:ml-0" />
       <RouterLink v-else :to="{ name: 'login' }" class="btn-ghost ml-auto md:ml-0">
         <AppIcon name="login" class="h-4 w-4" />
         Se connecter

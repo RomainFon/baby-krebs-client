@@ -49,7 +49,7 @@ async function handleSubmit() {
       <h1 class="display text-7xl">Connexion</h1>
     </div>
 
-    <form class="card flex w-full max-w-sm flex-col gap-4 p-6" @submit.prevent="handleSubmit">
+    <div class="card flex w-full max-w-sm flex-col gap-4 p-6">
       <!-- Vraie navigation (pas un appel Axios) : le flux OAuth quitte le SPA
            pour passer par Microsoft. -->
       <a
@@ -65,31 +65,36 @@ async function handleSubmit() {
         Se connecter avec Microsoft
       </a>
 
-      <div class="flex items-center gap-3 text-xs text-muted">
-        <div class="h-px flex-1 bg-line" />
-        organisateurs : mot de passe
-        <div class="h-px flex-1 bg-line" />
-      </div>
-
-      <label class="block text-sm">
-        <span class="mb-1 block text-muted">Email</span>
-        <input v-model="email" type="email" required autocomplete="username" class="field" />
-      </label>
-      <label class="block text-sm">
-        <span class="mb-1 block text-muted">Mot de passe</span>
-        <input
-          v-model="password"
-          type="password"
-          required
-          autocomplete="current-password"
-          class="field"
-        />
-      </label>
       <p v-if="error" class="text-sm text-danger">{{ error }}</p>
-      <button type="submit" :disabled="isSubmitting" class="btn-primary w-full py-3">
-        {{ isSubmitting ? 'Connexion…' : 'Se connecter' }}
-      </button>
-    </form>
+
+      <!-- Absent en production (Microsoft uniquement), sauf PASSWORD_LOGIN=true
+           côté API. -->
+      <form v-if="auth.passwordLogin" class="flex flex-col gap-4" @submit.prevent="handleSubmit">
+        <div class="flex items-center gap-3 text-xs text-muted">
+          <div class="h-px flex-1 bg-line" />
+          organisateurs : mot de passe
+          <div class="h-px flex-1 bg-line" />
+        </div>
+
+        <label class="block text-sm">
+          <span class="mb-1 block text-muted">Email</span>
+          <input v-model="email" type="email" required autocomplete="username" class="field" />
+        </label>
+        <label class="block text-sm">
+          <span class="mb-1 block text-muted">Mot de passe</span>
+          <input
+            v-model="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            class="field"
+          />
+        </label>
+        <button type="submit" :disabled="isSubmitting" class="btn-primary w-full py-3">
+          {{ isSubmitting ? 'Connexion…' : 'Se connecter' }}
+        </button>
+      </form>
+    </div>
 
     <RouterLink :to="{ name: 'home' }" class="mt-6 text-sm text-muted hover:text-text">
       ← Retour à l'accueil
