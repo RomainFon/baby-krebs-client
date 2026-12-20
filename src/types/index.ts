@@ -4,6 +4,8 @@ export interface User {
   email: string
   // Admin : gère tournois, joueurs, saisons et comptes. Sinon simple joueur.
   is_admin: boolean
+  // Dernière ouverture du site connecté (ISO), null si jamais.
+  last_seen_at: string | null
   // Joueur rattaché au compte par l'admin (null pour un admin qui ne joue pas).
   player: PlayerRef | null
 }

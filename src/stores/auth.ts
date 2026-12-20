@@ -6,12 +6,16 @@ import type { User } from '@/types'
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
   const isChecking = ref(true)
+  // Formulaire email + mot de passe proposé sur la page de connexion.
+  const passwordLogin = ref(false)
   const isAdmin = computed(() => !!user.value?.is_admin)
 
   async function checkSession() {
     isChecking.value = true
     try {
-      user.value = await fetchSession()
+      const session = await fetchSession()
+      user.value = session.data
+      passwordLogin.value = session.password_login
     } catch {
       user.value = null
     } finally {
@@ -29,5 +33,5 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
-  return { user, isChecking, isAdmin, checkSession, login, logout }
+  return { user, isChecking, passwordLogin, isAdmin, checkSession, login, logout }
 })

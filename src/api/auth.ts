@@ -12,9 +12,10 @@ export async function logout(): Promise<void> {
 
 // Répond toujours 200 (data: null pour un visiteur) : appelée au démarrage
 // sans générer d'erreur 401 dans la console.
-export async function fetchSession(): Promise<User | null> {
-  const { data } = await http.get<{ data: User | null }>('/api/session')
-  return data.data
+// `password_login` : faux en production (connexion Microsoft uniquement).
+export async function fetchSession(): Promise<{ data: User | null; password_login: boolean }> {
+  const { data } = await http.get<{ data: User | null; password_login: boolean }>('/api/session')
+  return data
 }
 
 export async function fetchCurrentUser(): Promise<User> {

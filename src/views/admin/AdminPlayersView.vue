@@ -7,7 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import type { PlayerRef, PlayerWithStats, User } from '@/types'
 import { sortByName } from '@/lib/players'
 import { extractErrorMessage } from '@/lib/apiError'
-import { plural } from '@/lib/format'
+import { formatLastSeen, plural } from '@/lib/format'
 import AdminTabs from '@/components/admin/AdminTabs.vue'
 import PlayerFormModal from '@/components/admin/PlayerFormModal.vue'
 import PageTitle from '@/components/ui/PageTitle.vue'
@@ -194,6 +194,9 @@ function addAdmin() {
               <template v-else>Pas d'accès</template>
               · {{ plural(p.stats.played, 'match', 'matchs') }}
             </p>
+            <p v-if="accountOf.get(p.id)" class="text-xs text-muted">
+              Dernière connexion : {{ formatLastSeen(accountOf.get(p.id)!.last_seen_at) }}
+            </p>
           </div>
           <div class="flex shrink-0 flex-wrap gap-2">
             <button
@@ -264,7 +267,12 @@ function addAdmin() {
           :key="u.id"
           class="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
         >
-          <p class="min-w-0 truncate text-sm">🔑 {{ u.email }}</p>
+          <div class="min-w-0">
+            <p class="truncate text-sm">🔑 {{ u.email }}</p>
+            <p class="text-xs text-muted">
+              Dernière connexion : {{ formatLastSeen(u.last_seen_at) }}
+            </p>
+          </div>
           <button
             v-if="u.id !== auth.user?.id"
             type="button"
